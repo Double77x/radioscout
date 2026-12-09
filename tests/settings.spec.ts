@@ -106,6 +106,34 @@ test.describe("Settings", () => {
       "false",
     );
   });
+  test("launch autoplay switch is APK-only and absent on web", async ({ page }) => {
+    await page.locator("header").getByRole("button", { name: "Settings" }).click();
+    const panel = page.getByRole("dialog", { name: "Settings" });
+    await panel.getByRole("button", { name: "Audio" }).click();
+    await expect(panel.getByRole("switch", { name: "Autoplay music when the app opens" })).toHaveCount(0);
+    await expect(panel.getByText("Autoplay", { exact: true })).toHaveCount(0);
+  });
+
+  test("audio spectrum switch hides below laptop width, song titles stays", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("header").getByRole("button", { name: "Settings" }).click();
+    const panel = page.getByRole("dialog", { name: "Settings" });
+    await panel.getByRole("button", { name: "Audio" }).click();
+    await expect(panel.getByRole("switch", { name: "Show live song titles in the player" })).toBeVisible();
+    await expect(panel.getByRole("switch", { name: "Show the audio spectrum beside the app" })).toHaveCount(0);
+    // The gate sits at the card wrapper, so no empty bordered card remains.
+    const emptyCards = await panel.evaluate((root) => {
+      const trigger = [...root.querySelectorAll("button")].find((el) => el.textContent?.trim().startsWith("Audio"));
+      const item = trigger?.parentElement;
+      if (!item) return -1;
+      return [...item.querySelectorAll("div")].filter(
+        (el) =>
+          el.className.includes("rounded-2xl") && el.className.includes("border") && el.textContent?.trim() === "",
+      ).length;
+    });
+    expect(emptyCards).toBe(0);
+  });
+
   test("opening dropdowns never shifts the panel width (stable scrollbar gutter)", async ({ page }) => {
     // Short viewport forces the panel into overflow, so opening a dropdown
     // would summon a width-stealing scrollbar without the gutter reserve.

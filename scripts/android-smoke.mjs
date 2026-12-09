@@ -384,7 +384,24 @@ async function main() {
       await page.getByRole("button", { name: /^Audio/ }).click();
       await page.getByText("Level volume", { exact: true }).waitFor({ state: "visible" });
       await page.getByText("Refresh car display", { exact: true }).waitFor({ state: "visible" });
+      await page.getByText("Autoplay", { exact: true }).waitFor({ state: "visible" });
       await page.getByRole("switch", { name: "Level volume across stations" }).waitFor({ state: "visible" });
+      // Long-form switch help lives behind inline read-more expansions:
+      // open one, read the trade-off, collapse it again. Collapsed content
+      // keeps its text in the DOM (grid-rows), so assert height, not
+      // visibility, for the closed state.
+      await page.getByRole("button", { name: "Read more about Refresh car display" }).click();
+      await page.getByText("keep the first title they receive").waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Show less about Refresh car display" }).click();
+      const carPanel = page.locator("div", { hasText: "keep the first title they receive" }).last();
+      await until(
+        "car read-more collapsed",
+        async () => (await carPanel.evaluate((el) => el.getBoundingClientRect().height)) < 4,
+        10_000,
+      );
+      await page.getByRole("button", { name: "Read more about Autoplay" }).click();
+      await page.getByText("uses mobile data").waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Show less about Autoplay" }).click();
       // Close the popover in the UI. Hardware back belongs to the router
       // here: with search history present it would clear the query rather
       // than dismiss a popover that is not URL state.
@@ -447,6 +464,61 @@ async function main() {
     await check("stop clears the dock", async () => {
       await page.getByRole("button", { name: "Stop playback" }).click();
       await until("dock is empty", async () => (await dockText()).includes("Nothing playing"), 20_000);
+    });
+
+    // The stop above persisted the stopped exit intent, so the cold launch
+    // must fall through to Saved #1 (the fixture is the only favourite)
+    // rather than resuming the stopped station — and must do it with no
+    // taps after launch. Force-stop kills the WebView, so the relaunched
+    // page needs a fresh attach and the directory route again. Attach
+    // WITHOUT a goto: reloading would reset the JS realm, and the fresh
+    // realm adopts the playing service session over its paused-restore
+    // snapshot (dock Paused while audio plays) — attach reads the
+    // cold-launch realm exactly as the user sees it.
+    await check("autoplay on cold launch plays Saved #1 after stop", async () => {
+      await page
+        .getByRole("button", { name: `Save ${stationName} to favourites` })
+        .first()
+        .click();
+      await page
+        .getByRole("button", { name: `Remove ${stationName} from favourites` })
+        .first()
+        .waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Settings" }).click();
+      await page.getByRole("button", { name: /^Audio/ }).click();
+      const autoplaySwitch = page.getByRole("switch", { name: "Autoplay music when the app opens" });
+      await autoplaySwitch.waitFor({ state: "visible" });
+      if ((await autoplaySwitch.getAttribute("aria-checked")) !== "true") await autoplaySwitch.click();
+      await until(
+        "autoplay switch on",
+        async () => (await autoplaySwitch.getAttribute("aria-checked")) === "true",
+        10_000,
+      );
+      await page.keyboard.press("Escape");
+      // Force-stop kills without a pagehide flush: Chromium commits
+      // localStorage writes asynchronously, so an immediate kill can lose
+      // the toggle (verified on device). Settle briefly, as a user would.
+      await sleep(2000);
+
+      await device.shell(`am force-stop ${PKG}`);
+      await device.shell(`am start -n ${PKG}/.MainActivity`);
+      await sleep(4000);
+      const relaunched = await (await device.webView({ pkg: PKG })).page();
+      relaunched.setDefaultTimeout(30_000);
+      await relaunched.route(/^https:\/\/.*\.api\.radio-browser\.info\/.*/, (route) => {
+        const pathname = new URL(route.request().url()).pathname;
+        if (pathname.includes("/json/stations/search") || pathname.includes("/json/stations/topvote")) {
+          return route.fulfill({ json: [fixtureStation] });
+        }
+        return route.fulfill({ json: [] });
+      });
+      await until("autoplay session is playing", () => hasSessionState("PLAYING"), 30_000);
+      const text = ((await relaunched.getByRole("region", { name: "Player" }).textContent()) ?? "")
+        .replaceAll(/\s+/g, " ")
+        .trim();
+      if (!text.includes(stationName) || text.includes("Paused")) {
+        throw new Error(`dock does not report the autoplayed station: ${text.slice(0, 200)}`);
+      }
     });
   } finally {
     if (failed.length > 0) {
