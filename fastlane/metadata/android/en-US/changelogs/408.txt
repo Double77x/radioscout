@@ -1,0 +1,1 @@
+RadioScout can now start playing when you open it (Settings, Audio, off by default): it resumes the station you paused, or plays your first Saved station after a Stop.

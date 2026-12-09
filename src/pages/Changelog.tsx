@@ -12,6 +12,15 @@ interface ChangelogEntry {
 /** Newest first. One entry per release — the markup below stays identical. */
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "0.4.8",
+    title: "Open the app, hear your station",
+    date: "December 2026",
+    points: [
+      "On Android, RadioScout can start playing on its own when you open it. Turn it on in Settings, Audio: it resumes the station you paused, or plays your first Saved station after a Stop.",
+      "It's off by default, because every launch starts a stream.",
+    ],
+  },
+  {
     version: "0.4.7",
     title: "Lyrics on tap, themes that read, stats that stay",
     date: "November 2026",
@@ -23,6 +32,7 @@ const ENTRIES: ChangelogEntry[] = [
       "Listening stats keep your whole history. Totals, dayparts, streaks and records stay exact however long you have listened. Before, only the latest 1,000 sessions were kept, so older listening quietly dropped out of the numbers.",
       "Long histories open fast again, and your totals stay put as old sessions age out.",
       "Backups keep your full listening history, and an older backup restores with its totals intact.",
+      "On Android, playback can start itself when the app opens (Settings → Audio, off by default). It picks up the station you paused or were listening to; after a Stop it starts your first Saved station instead.",
     ],
   },
   {

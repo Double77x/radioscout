@@ -25,6 +25,7 @@ import {
   Star,
   Timer,
   Volume2,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { LegalLayout } from "@/components/layout/LegalLayout";
@@ -254,6 +255,13 @@ const GROUPS: FeatureGroup[] = [
         platform: "APK only",
       },
       {
+        Icon: Zap,
+        tint: TINTS[3],
+        title: "Autoplay",
+        body: "Open the app and your station is already playing: the one you paused, or your first Saved station after a Stop. Off by default, under Settings, Audio.",
+        platform: "APK only",
+      },
+      {
         Icon: ArrowLeft,
         tint: TINTS[2],
         title: "Back gesture and button",
@@ -285,6 +293,7 @@ export default function FeaturesPage() {
         "radio player",
         "android apk",
         "sleep timer",
+        "autoplay",
         "crossfade",
         "lyrics",
         "backup",
