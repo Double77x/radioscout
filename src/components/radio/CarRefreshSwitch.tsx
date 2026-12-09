@@ -1,5 +1,6 @@
 import { setCarTitleRefresh } from "@/hooks/use-player";
 import { usePersistentString } from "@/hooks/use-persistent-state";
+import { SwitchReadMore } from "@/components/radio/SwitchReadMore";
 import { CAR_REFRESH_KEY, carRefreshEnabled } from "@/lib/radio/car-refresh";
 import { cn } from "@/lib/utils";
 
@@ -12,9 +13,8 @@ const REFRESH_OFF = "0";
  * follow every title on their own). One tap flips the persisted toggle and
  * live-applies it, exactly like `NormalizeSwitch`.
  *
- * The copy carries the trade-off on purpose: this works by nudging playback
- * at every song change, so a click or short rebuffer is the price of a car that
- * stops showing the first song forever.
+ * The visible description stays one short sentence; the mechanism and the
+ * click or rebuffer cost live behind the read-more expansion.
  */
 export function CarRefreshSwitch() {
   const [value, setValue] = usePersistentString(CAR_REFRESH_KEY, REFRESH_OFF);
@@ -28,17 +28,17 @@ export function CarRefreshSwitch() {
 
   return (
     <div>
-      <div className='flex items-center gap-3'>
+      <div className='flex items-start gap-3'>
         <div className='min-w-0 flex-1'>
           <p className='text-sm font-medium'>Refresh car display</p>
           <p className='mt-0.5 text-xs text-muted-foreground'>
-            Some Bluetooth stereos — older cars especially — keep the first song title they receive and only re-read it
-            when playback state changes. This nudges playback each time the song changes so they do.
+            Nudges playback at each song change so older Bluetooth car displays update the title.
           </p>
-          <p className='mt-1 text-xs text-muted-foreground'>
-            The nudge can cause a brief click or rebuffer at every song change. Leave it off unless your car is showing
-            a stale title — your lock screen and notification already update on their own.
-          </p>
+          <SwitchReadMore title='Refresh car display'>
+            Some Bluetooth stereos keep the first title they receive and only refresh it when playback state changes.
+            The nudge can cause a brief click or rebuffer, so leave it off unless your car shows a stale title. Your
+            lock screen and notification already update on their own.
+          </SwitchReadMore>
         </div>
         <button
           type='button'

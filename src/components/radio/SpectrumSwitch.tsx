@@ -9,7 +9,9 @@ const SPECTRUM_OFF = "0";
  * Audio-visualiser switch for Settings (web only — the wings never mount on
  * the APK). The component reads the same key, so a flip mounts or unmounts
  * it live: no reload, no player call, and the engine learns about it through
- * the mounted component at the next element build.
+ * the mounted component at the next element build. The settings menu only
+ * mounts this at the wings' own width gate, so phones never see a switch
+ * for a spectrum they cannot show.
  */
 export function SpectrumSwitch() {
   const [value, setValue] = usePersistentString(VISUALISER_KEY, SPECTRUM_OFF);
@@ -20,9 +22,7 @@ export function SpectrumSwitch() {
       <div className='flex items-center gap-3'>
         <div className='min-w-0 flex-1'>
           <p className='text-sm font-medium'>Audio spectrum</p>
-          <p className='mt-0.5 text-xs text-muted-foreground'>
-            Show a live spectrum either side of the app on laptop screens and larger, reacting to what is playing.
-          </p>
+          <p className='mt-0.5 text-xs text-muted-foreground'>Show a live spectrum reacting to the music.</p>
         </div>
         <button
           type='button'

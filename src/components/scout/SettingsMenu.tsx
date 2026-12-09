@@ -11,11 +11,13 @@ import { LanguagePicker } from "@/components/radio/LanguagePicker";
 import { LocationPicker } from "@/components/radio/LocationPicker";
 import { NormalizeSwitch } from "@/components/radio/NormalizeSwitch";
 import { CarRefreshSwitch } from "@/components/radio/CarRefreshSwitch";
+import { AutoplaySwitch } from "@/components/radio/AutoplaySwitch";
 import { TitlesSwitch } from "@/components/radio/TitlesSwitch";
 import { SpectrumSwitch } from "@/components/radio/SpectrumSwitch";
 import { QualityPicker } from "@/components/radio/QualityPicker";
 import { SleepTimerPicker } from "@/components/radio/SleepTimerPicker";
 import { useSleepCountdown } from "@/hooks/use-sleep-countdown";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePersistentString, usePersistentStrings } from "@/hooks/use-persistent-state";
 import { LANGUAGES_KEY } from "@/lib/radio/languages";
 import { COUNTRIES_KEY, displayCountryName } from "@/lib/radio/countries";
@@ -23,6 +25,7 @@ import { NORMALIZE_KEY, normalizeEnabled } from "@/lib/radio/normalize";
 import { isNative } from "@/lib/capacitor";
 import { registerBackHandler } from "@/lib/native-back";
 import { normalizeMinBitrate, QUALITY_KEY, qualityLabel } from "@/lib/radio/quality";
+import { SPECTRUM_WIDE_QUERY } from "@/lib/radio/visualiser";
 import { Accordion } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -90,6 +93,9 @@ export function SettingsMenu({ variant = "tab" }: { variant?: "tab" | "logo" }) 
   const [countries] = usePersistentStrings(COUNTRIES_KEY, WORLDWIDE_FALLBACK);
   const [quality] = usePersistentString(QUALITY_KEY, ANY_QUALITY_FALLBACK);
   const [normalize] = usePersistentString(NORMALIZE_KEY, LEVEL_OFF_FALLBACK);
+  // The spectrum card is gated here, at the wrapper: gating the switch alone
+  // would leave its bordered card empty below laptop width.
+  const spectrumWide = useMediaQuery(SPECTRUM_WIDE_QUERY);
   const sleepCountdown = useSleepCountdown();
   const audioSummary = `${normalizeEnabled(normalize) ? "On" : "Off"}${sleepCountdown ? ` · Sleep ${sleepCountdown}` : ""}`;
   const languageSummary =
@@ -192,6 +198,9 @@ export function SettingsMenu({ variant = "tab" }: { variant?: "tab" | "logo" }) 
                   <CarRefreshSwitch />
                 </div>
                 <div className='mt-2 rounded-2xl border border-border bg-card p-3'>
+                  <AutoplaySwitch />
+                </div>
+                <div className='mt-2 rounded-2xl border border-border bg-card p-3'>
                   <SleepTimerPicker />
                 </div>
               </>
@@ -200,9 +209,11 @@ export function SettingsMenu({ variant = "tab" }: { variant?: "tab" | "logo" }) 
                 <div className='mt-2 rounded-2xl border border-border bg-card p-3'>
                   <TitlesSwitch />
                 </div>
-                <div className='mt-2 rounded-2xl border border-border bg-card p-3'>
-                  <SpectrumSwitch />
-                </div>
+                {spectrumWide && (
+                  <div className='mt-2 rounded-2xl border border-border bg-card p-3'>
+                    <SpectrumSwitch />
+                  </div>
+                )}
                 <div className='mt-2 rounded-2xl border border-border bg-card p-3'>
                   <SleepTimerPicker />
                 </div>

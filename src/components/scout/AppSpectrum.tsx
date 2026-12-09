@@ -6,7 +6,7 @@ import { usePlayer } from "@/hooks/use-player";
 import { isNative } from "@/lib/capacitor";
 import { getSpectrumAnalyser, getSpectrumVolume, setSpectrumTap } from "@/lib/player/engine";
 import { createSpectrumReader } from "@/lib/player/spectrum";
-import { VISUALISER_KEY, visualiserEnabled } from "@/lib/radio/visualiser";
+import { SPECTRUM_WIDE_QUERY, VISUALISER_KEY, visualiserEnabled } from "@/lib/radio/visualiser";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils";
  * default light palette pairs a pale mint with pale fog, so a pale primary on
  * a pale surface is darkened in HSL first (see `resolveTint`).
  */
-const WIDE_QUERY = "(min-width: 1024px)";
 const CALM_QUERY = "(prefers-reduced-motion: reduce)";
 
 /**
@@ -307,7 +306,7 @@ function paintWing(
 
 export function AppSpectrum() {
   const isClient = useIsClient();
-  const wide = useMediaQuery(WIDE_QUERY);
+  const wide = useMediaQuery(SPECTRUM_WIDE_QUERY);
   const calm = useMediaQuery(CALM_QUERY);
   const [optIn] = usePersistentString(VISUALISER_KEY, "0");
   const { status } = usePlayer();
