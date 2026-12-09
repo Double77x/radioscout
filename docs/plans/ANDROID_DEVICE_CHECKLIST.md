@@ -78,6 +78,9 @@ build hash with the result.
 - [ ] Press the Android back button from the sheet, settings and a filtered
       home; each returns one level and the app does not exit unexpectedly.
 - [ ] Toggle a favourite, force-stop, relaunch and confirm it persists.
+- [ ] With launch autoplay on (Settings → Audio): pause a station, force-stop, relaunch — playback of that station starts with no taps and is audible. Press Stop instead, relaunch — the first Saved station starts.
+- [ ] With launch autoplay on: background then foreground the app while paused — playback must not restart; navigate between pages — it must not retrigger.
+- [ ] Fresh install, restore a backup with favourites, enable launch autoplay, relaunch: an unanswered notification-permission prompt must not block or delay playback beyond the normal tune-in.
 - [ ] Open an OTA update prompt and confirm it does not interrupt playback.
 
 ## Evidence and teardown
