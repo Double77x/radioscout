@@ -42,7 +42,7 @@ No data fetching in any effect (TanStack Query owns it: `use-radio.ts` with `ena
 
 ## 5. Re-audit 2026-10-22 (23 call sites, 14 files)
 
-`grep -rn "useEffect(" src` finds 23 call sites (24 before the lyrics overlay was replaced by the untimed block in the station sheet), up from the 12 this plan recorded at landing; the table in §1 is that snapshot and its line numbers have moved. Every site below is a subscription, a timer, an imperative browser/bridge call or a canvas paint. None fetches data, and none syncs state that could be derived.
+`grep -rn "useEffect(" src` finds 25 call sites (24 before the lyrics overlay was replaced by the untimed block in the station sheet), up from the 12 this plan recorded at landing; the table in §1 is that snapshot and its line numbers have moved. Every site below is a subscription, a timer, an imperative browser/bridge call or a canvas paint. None fetches data, and none syncs state that could be derived.
 
 | File | Sites | Why it is imperative |
 |------|-------|----------------------|
@@ -58,6 +58,7 @@ No data fetching in any effect (TanStack Query owns it: `use-radio.ts` with `ena
 | `components/NativeShell.tsx` | 4 | StatusBar/splash, App back-button, `appStateChange` resubscription, OTA check behind an AbortController |
 | `components/theme.tsx` | 2 | `documentElement` class and attribute writes, `storage` subscription |
 | `hooks/use-agentic-play.ts` | 1 | One-shot `?play=` handling |
+| `hooks/use-autoplay-on-launch.ts` | 1 | One-shot cold-start decision from persisted exit intent and the native service's current station |
 | `hooks/use-dock-volume.ts` | 1 | Autohide timer cleanup |
 | `hooks/use-sleep-countdown.ts` | 1 | 20 s countdown tick |
 | `pages/Home.tsx` | 1 | `open-home-section` subscription |

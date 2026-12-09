@@ -12,6 +12,7 @@ import { playBackTransition } from "@/lib/animated-back";
 import { runBackHandlers } from "@/lib/native-back";
 import { checkpointListeningSession } from "@/lib/player/store";
 import { syncNativeStation } from "@/hooks/use-player";
+import { useAutoplayOnLaunch } from "@/hooks/use-autoplay-on-launch";
 
 /**
  * Native-shell bootstrap (Capacitor only — no-op on web).
@@ -23,6 +24,9 @@ import { syncNativeStation } from "@/hooks/use-player";
 export function NativeShell() {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
+  // Opt-in launch autoplay: reads the persisted exit intent once per realm
+  // (its own effect, audited with the hook) and stays silent otherwise.
+  useAutoplayOnLaunch();
 
   // Status bar follows the resolved theme (re-runs on theme change).
   useEffect(() => {

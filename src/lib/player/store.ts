@@ -6,6 +6,7 @@
  * those live in the hook module and import from here, never the reverse.
  */
 import { DEFAULT_VOLUME, loadMuted, loadVolume } from "@/lib/radio/prefs";
+import { lastExitStateForStatus, writeLastExitState } from "@/lib/radio/autoplay";
 import { readLastStation } from "@/lib/radio/last-played";
 import { queryClient } from "@/lib/query-client";
 import type { Station } from "@/lib/radio/types";
@@ -92,8 +93,18 @@ const listeners = new Set<() => void>();
 
 export function emit(next: Partial<PlayerSnapshot>): void {
   const wasPlaying = snapshot.status === "playing";
+  const prevStatus = snapshot.status;
   snapshot = { ...snapshot, ...next };
   const isPlaying = snapshot.status === "playing";
+  // Persist the exit intent on steady-state transitions (loading/error keep
+  // the prior one): launch autoplay decides from it whether the last station
+  // resumes or the first Saved station plays instead. The initial snapshot
+  // is a plain assignment, never an emit, so a cold start cannot clobber the
+  // previous session's intent before the launch hook reads it.
+  if (snapshot.status !== prevStatus) {
+    const intent = lastExitStateForStatus(snapshot.status);
+    if (intent !== null) writeLastExitState(intent);
+  }
   // Listening sessions ride the same transitions for web `<audio>` and the
   // native service (both report through here): entering `playing` starts the
   // clock, any other arrival banks the stretch. No effect on SSR — `emit`
