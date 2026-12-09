@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// Declare the variables.gradle versions explicitly: Gradle 9.6 deprecates
+// resolving them by walking up to the root project.
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
 // Release signing comes from CI secrets (ANDROID_KEYSTORE_* env — see
 // .github/workflows/release-apk.yml). Without them the release stays
 // unsigned and local installs should use `assembleDebug` instead.
@@ -17,16 +26,10 @@ android {
         includeInApk = false
         includeInBundle = false
     }
-    // Artifact name: radioscout-debug.apk / radioscout-release.apk (default would be app-*.apk).
-    applicationVariants.all { variant ->
-        variant.outputs.all { output ->
-            outputFileName = "radioscout-${variant.buildType.name}.apk"
-        }
-    }
     defaultConfig {
         applicationId "io.github.double77x.radioscout"
         minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
+        // No targetSdkVersion: AGP 9 infers it from compileSdkVersion (37).
         versionCode 407
         versionName "0.4.7"
         // Only the release-shaped test variant flips this on. Debug builds
@@ -93,6 +96,16 @@ android {
     }
 }
 
+// Artifact name: radioscout-debug.apk / radioscout-release.apk (default would be app-*.apk).
+// AGP 9 removed the applicationVariants API; onVariants(selector) is its replacement.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            output.outputFileName.set("radioscout-${variant.buildType}.apk")
+        }
+    }
+}
+
 def fixtureCaFile = new File(fixtureCaResDir, "raw/android_fixture_ca.pem")
 def generateFixtureCerts = tasks.register("generateFixtureCerts", Exec) {
     group = "build"
@@ -114,12 +127,6 @@ tasks.configureEach { task ->
     }
 }
 
-repositories {
-    flatDir{
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
-    }
-}
-
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
@@ -134,7 +141,6 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'

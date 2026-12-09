@@ -56,6 +56,7 @@ import { ReconnectTimer, reconnectDelayMs } from "@/lib/radio/reconnect";
 import { SLEEP_FADE_MS } from "@/lib/radio/sleep";
 import { writeLastStation } from "@/lib/radio/last-played";
 import { emit, snapshot } from "@/lib/player/store";
+import { queryClient } from "@/lib/query-client";
 import {
   initTrimState,
   readNormalizeEnabled,
@@ -996,10 +997,10 @@ function logPlay(station: Station): void {
 
 /**
  * Bank a heard title for the detail sheet's song history. Fire-and-forget
- * enrichment: Dexie and the query client stay out of this chunk until the
- * first title lands, and a failed write must never disturb playback.
- * Invalidates the whole tracks key so per-station lists and the
- * Recently-played rollup refetch together (all local reads).
+ * enrichment: Dexie stays out of this chunk until the first title lands, and
+ * a failed write must never disturb playback. Invalidates the whole tracks
+ * key so per-station lists and the Recently-played rollup refetch together
+ * (all local reads).
  */
 function bankTrackTitle(stationuuid: string, title: string, kind: TrackKind): void {
   void import("@/lib/radio/store")
@@ -1007,13 +1008,9 @@ function bankTrackTitle(stationuuid: string, title: string, kind: TrackKind): vo
       store
         .logTrack({ stationuuid, title, kind })
         .catch(() => {})
-        .then(() =>
-          import("@/lib/query-client")
-            .then(({ queryClient }) => {
-              void queryClient.invalidateQueries({ queryKey: store.TRACKS_KEY });
-            })
-            .catch(() => {}),
-        ),
+        .then(() => {
+          void queryClient.invalidateQueries({ queryKey: store.TRACKS_KEY });
+        }),
     )
     .catch(() => {});
 }

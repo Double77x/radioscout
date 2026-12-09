@@ -9,7 +9,7 @@ This project is a mobile-first, privacy-first free worldwide radio player built 
 - **TanStack Start:** Framework providing build-time Static Site Generation (SSG) with automatic route crawling.
 - **TanStack Router:** Fully type-safe routing with file-based route tree (`src/routeTree.gen.ts`).
 - **TanStack Query (React Query):** Client & server state management.
-- **Vite+ 1.6:** Build tool and dev server (Vite 8 + Rolldown via the `catalog:` entry; lint/format live in `toolchain.config.ts`).
+- **Vite+ 1.10:** Build tool and dev server (Vite 8.4 + Rolldown 1.4 via the `catalog:` entry; lint/format live in `toolchain.config.ts`).
 - **Cloudflare Pages:** Global CDN static asset and HTML hosting.
 
 ## Styling, Fonts & UI
@@ -24,7 +24,7 @@ This project is a mobile-first, privacy-first free worldwide radio player built 
 ## Data, Native & Utilities
 
 - **Dexie (IndexedDB):** Local-first radio store — isolated `RadioDB` (favourites with persisted sort, deduped history). Async chunk (`vendor-dexie`); `fake-indexeddb` backs the unit tests.
-- **Capacitor 8 (Android shell):** Same `dist/client` artifact in a native app — StatusBar/Splash, hardware back, Filesystem + Share sheets, Keyboard resize, Preferences. Every native call site has a web fallback (`src/lib/capacitor.ts` gate); `pnpm build:android:apk` / `build:android:aab` ship debug APKs and release bundles.
+- **Capacitor 9 (Android shell, SDK 37, minSdk 26):** Same `dist/client` artifact in a native app — StatusBar/Splash, hardware back, Filesystem + Share sheets, Keyboard resize, Preferences. Every native call site has a web fallback (`src/lib/capacitor.ts` gate); `pnpm build:android:apk` / `build:android:aab` ship debug APKs and release bundles.
 - **@tanstack/react-hotkeys:** Cross-platform keyboard shortcuts and global hotkey manager.
 - **No charting dependency.** The listening dashboard renders labelled HTML bars. Re-add a chart library with an explicit chunk rule if analytics ever need one.
 - **`vite-plugin-pwa`, installed but unwired.** Deliberately so: the verified offline path is the hand-rolled workbox script above. See `docs/lineage.md` (2026-10-05) before touching it.

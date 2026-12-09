@@ -7,6 +7,7 @@ import { StationSheetTabs } from "@/components/radio/StationSheetTabs";
 import { play, stop, usePlayer } from "@/hooks/use-player";
 import { useFavourites, useToggleFavourite } from "@/hooks/use-radio";
 import { useDetailStation } from "@/hooks/use-station-detail";
+import { queryClient } from "@/lib/query-client";
 import { bbcServiceIdForStation, bbcSoundsUrl } from "@/lib/radio/bbc";
 import { bumpCachedVotes, hasVoted, markVoted } from "@/lib/radio/votes";
 
@@ -16,8 +17,6 @@ interface StationDetailSheetProps {
 
 /** API stays out of the initial bundle — loaded when the sheet votes. */
 const loadDetailApi = () => import("@/lib/radio/api");
-/** Query client stays out of the initial bundle — loaded when the sheet votes. */
-const loadQueryClient = () => import("@/lib/query-client");
 
 /**
  * Bottom sheet with the full backend record for a station. The station is
@@ -52,9 +51,7 @@ export function StationDetailSheet({ onClose }: StationDetailSheetProps) {
     // Optimistic +1 everywhere the count renders (sheet, rows, snapshots).
     // The server dedupes per IP/day and its counts lag by minutes, so no
     // refetch here — one would snap the row back behind the sheet.
-    void loadQueryClient().then(({ queryClient }) => {
-      bumpCachedVotes(queryClient, station.stationuuid);
-    });
+    bumpCachedVotes(queryClient, station.stationuuid);
   };
 
   return (

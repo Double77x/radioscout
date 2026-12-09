@@ -31,6 +31,14 @@
     @com.getcapacitor.annotation.PermissionCallback <methods>;
 }
 
+# Capgo 9 pulls in WorkManager. Room creates WorkDatabase_Impl reflectively
+# through its no-arg constructor (the class is named only by a string), and
+# work-runtime's consumer rules do not keep it, so R8 strips the constructor
+# and startup crashes with NoSuchMethodException. Keep the impl by name.
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    *;
+}
+
 # If your project uses WebView with JS, uncomment the following
 # and specify the fully qualified class name to the JavaScript interface
 # class:

@@ -1,5 +1,5 @@
+// No Cordova plugins are installed, so Capacitor 9 leaves the optional
+// Cordova runtime (and its plugins module) out of the build entirely.
 include ':app'
-include ':capacitor-cordova-android-plugins'
-project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
 
 apply from: 'capacitor.settings.gradle'

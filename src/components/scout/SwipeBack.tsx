@@ -49,6 +49,25 @@ function frameWidth(frame: HTMLElement): number {
 }
 
 /**
+ * Fly the pane off-edge, then commit the navigation and reset the frame.
+ * Module-level like the other helpers: it needs only the frame element and
+ * the busy flag, so the back-animator registration sees no reactive values.
+ */
+function flyOut(frame: HTMLElement | null, busyRef: { current: boolean }, commit: () => void): void {
+  if (!frame || busyRef.current) {
+    commitBack(commit);
+    return;
+  }
+  busyRef.current = true;
+  setX(frame, frameWidth(frame) + 8, FLY_OUT_MS);
+  globalThis.setTimeout(() => {
+    commitBack(commit);
+    setX(frame, 0, 0);
+    busyRef.current = false;
+  }, FLY_OUT_MS + 40);
+}
+
+/**
  * Interactive swipe-to-go-back. An edge swipe drags the whole pane with the
  * finger; releasing past a third of the width (or a fast flick) flies the
  * pane off and commits `history.back()`, otherwise it snaps back.
@@ -60,21 +79,6 @@ export function SwipeBack({ children }: { children: ReactNode }) {
   const trackRef = useRef<Track | null>(null);
   const busyRef = useRef(false);
 
-  const flyOut = (commit: () => void) => {
-    const frame = frameRef.current;
-    if (!frame || busyRef.current) {
-      commitBack(commit);
-      return;
-    }
-    busyRef.current = true;
-    setX(frame, frameWidth(frame) + 8, FLY_OUT_MS);
-    globalThis.setTimeout(() => {
-      commitBack(commit);
-      setX(frame, 0, 0);
-      busyRef.current = false;
-    }, FLY_OUT_MS + 40);
-  };
-
   // System/hardware back reuses the same fly-out (see animated-back.ts).
   useEffect(
     () =>
@@ -83,9 +87,8 @@ export function SwipeBack({ children }: { children: ReactNode }) {
           commitBack(commit);
           return;
         }
-        flyOut(commit);
+        flyOut(frameRef.current, busyRef, commit);
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
@@ -127,7 +130,7 @@ export function SwipeBack({ children }: { children: ReactNode }) {
     const width = frameWidth(frame);
     const flick = dx > MIN_FLICK_PX && dx / dt > FLICK_VELOCITY_PX_MS;
     if (!cancelled && (dx > width * COMMIT_FRACTION || flick)) {
-      flyOut(() => {
+      flyOut(frameRef.current, busyRef, () => {
         router.history.back();
       });
     } else {

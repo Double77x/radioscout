@@ -8,6 +8,9 @@
 # It builds the R8-shrunk release-shaped variant, drives the full WebView
 # smoke against the local stream, then installs the non-debuggable release
 # variant and checks that it launches without a fatal crash.
+# The prepared runner needs the SDK 37 packages installed by hand
+# (`platforms;android-37.0`, `build-tools;37.0.0`) — this workflow has no
+# SDK-install step, unlike the hosted ones.
 name: Android device smoke
 
 on:

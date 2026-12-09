@@ -6,13 +6,12 @@ import { useIsClient } from "@/hooks/use-is-client";
 import { usePersistentStrings } from "@/hooks/use-persistent-state";
 import { LANGUAGES_KEY } from "@/lib/radio/languages";
 import { POPULAR_LANGUAGES } from "@/lib/radio/language-popular";
+import { queryClient } from "@/lib/query-client";
 import type { DirectoryLanguage } from "@/lib/radio/language-all";
 import { cn } from "@/lib/utils";
 
 /** Full directory lazy-loads on first open — never in the initial bundle. */
 const loadDirectory = () => import("@/lib/radio/language-all");
-/** Query client stays out of the initial bundle — loaded on demand. */
-const loadQueryClient = () => import("@/lib/query-client");
 
 /** Stable fallback for the persisted hook (referential stability matters). */
 const WORLDWIDE: string[] = [];
@@ -74,7 +73,7 @@ export function LanguagePicker() {
   const select = (next: string[]) => {
     setLanguages(next);
     // Keys already carry the languages, but favour instant consistency.
-    void loadQueryClient().then(({ queryClient }) => queryClient.invalidateQueries({ queryKey: ["radio"] }));
+    void queryClient.invalidateQueries({ queryKey: ["radio"] });
   };
 
   const ensureDirectory = () => {

@@ -292,12 +292,13 @@ async function main() {
       if (!label) throw new Error("station play button has no accessible name");
       stationName = label.replace(/^Play /, "");
       if (stationName !== FIXTURE_STATION_NAME) throw new Error(`unexpected fixture station ${stationName}`);
-      // Anchor on the row's detail button, not its play button: playback
-      // changes that button's accessible name to "Pause …" and a locator
-      // built from "Play …" stops resolving once the stream starts.
+      // Anchor on any button carrying the station name: playback flips the
+      // play button's label between "Play …" and "Pause …", but the name is
+      // in every label the row carries. The sheet itself opens from the
+      // name button, the one button in the row with no aria-label.
       stationRow = page
         .locator("li")
-        .filter({ has: page.locator(`button[aria-label="Details for ${stationName}"]`) })
+        .filter({ has: page.locator(`button[aria-label*="${stationName}"]`) })
         .first();
     });
 
@@ -392,7 +393,7 @@ async function main() {
     });
 
     await check("station sheet tabs open and Android back closes the sheet", async () => {
-      await stationRow.locator(`button[aria-label="Details for ${stationName}"]`).first().click();
+      await stationRow.locator("button:not([aria-label])").first().click();
       const dialog = page.getByRole("dialog").last();
       await dialog.waitFor({ state: "visible" });
       const text = await dialog.textContent();
@@ -425,7 +426,10 @@ async function main() {
       await device.shell("input keyevent KEYCODE_HOME");
       await sleep(1500);
       await until("session keeps playing", () => hasSessionState("PLAYING"), 15_000);
-      if (!(await topActivity()).includes("com.google.android.apps.nexuslauncher")) {
+      // The home activity differs by image (the Pixel launcher on a device,
+      // the ATD fake launcher on an emulator); what matters is that ours is
+      // no longer the resumed activity.
+      if ((await topActivity()).includes(PKG)) {
         throw new Error("the app did not leave the foreground");
       }
       await device.shell(`am start -n ${PKG}/.MainActivity`);

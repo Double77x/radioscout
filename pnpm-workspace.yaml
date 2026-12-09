@@ -18,6 +18,12 @@ minimumReleaseAgeExclude:
   - "@oxlint-tsgolint/*"
   - "@oxlint/*"
   - "@oxfmt/*"
+  # tsrs (the type-aware lint backend since Vite+ 1.7) and yuku ship inside
+  # vite-plus on the same lockstep cadence, so they take the same carve-out.
+  - tsrs
+  - "@tsrs/*"
+  - yuku
+  - "@yuku-toolchain/*"
   # Vitest is no longer a direct dependency (`vite-plus` provides it), but the
   # bundled runner still publishes in lockstep with `vite-plus`.
   - vitest
@@ -27,9 +33,16 @@ minimumReleaseAgeExclude:
   # TanStack ships fast enough that fresh releases miss the age gate. The
   # lint, unit and build gates validate updates instead.
   - "@tanstack/*"
+  # Capacitor family. Core, CLI, Android and the official plugins move in
+  # lockstep to one major, and the peer-bound Capgo updater must follow the
+  # same major, so a fresh Capacitor major always lands inside the age gate.
+  # The lockstep set is validated instead: `pnpm verify` on the web side and
+  # the Android Gradle build (assembleDebug / assembleReleaseTest) natively.
+  - "@capacitor/*"
+  - "@capgo/*"
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.6.0
-  vite-plus: 1.6.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
 overrides:
   vite@*: "catalog:"
 peerDependencyRules:

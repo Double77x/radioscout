@@ -2,7 +2,7 @@
 
 > RadioScout is a free worldwide radio player — top stations, genre search, favourites and history, on the web and Android. TanStack Start SSG on Cloudflare Pages plus an Android APK from the same artifact via Capacitor. Local-first IndexedDB state, type-safe with Zod, Base UI and Tailwind.
 
-Built with React 19, Vite, TanStack Router/Start/Query, Dexie, Capacitor 8. Source at [github.com/Double77x/radioscout](https://github.com/Double77x/radioscout). Every route prerenders to static HTML.
+Built with React 19, Vite, TanStack Router/Start/Query, Dexie, Capacitor 9. Source at [github.com/Double77x/radioscout](https://github.com/Double77x/radioscout). Every route prerenders to static HTML.
 
 For agents working on the RadioScout codebase, read the guidance files below before making changes — they encode the project's strict logic, performance, accessibility and styling conventions.
 

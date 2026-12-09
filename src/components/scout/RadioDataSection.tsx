@@ -2,9 +2,7 @@ import { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { applyPlayerPrefs } from "@/hooks/use-player";
-
-/** Query client stays out of the initial bundle — loaded on demand. */
-const loadQueryClient = () => import("@/lib/query-client");
+import { queryClient } from "@/lib/query-client";
 
 /** Radio backup engine stays out of the initial bundle — loaded on demand. */
 const loadRadioBackup = () => import("@/lib/radio/backup");
@@ -40,9 +38,6 @@ export function RadioDataSection() {
       .then((json) => loadRadioBackup().then(({ restoreRadioBackup }) => restoreRadioBackup(json)))
       .then((prefs) => {
         applyPlayerPrefs(prefs);
-        return loadQueryClient();
-      })
-      .then(({ queryClient }) => {
         void queryClient.invalidateQueries({ queryKey: ["radio"] });
         setImportState("done");
         toast("Restore complete", {

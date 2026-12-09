@@ -30,9 +30,11 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 0,
     },
+    // No resizeOnFullScreen: it is a fullscreen workaround, the app never
+    // goes fullscreen, and SystemBars warns that it conflicts with the IME
+    // insets handling it now owns on Android.
     Keyboard: {
       resize: "body",
-      resizeOnFullScreen: true,
     },
     // The native plugin checks Capgo before JavaScript can run. Disable that
     // automatic path for store-managed builds; NativeShell's manual manifest

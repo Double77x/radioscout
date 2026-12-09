@@ -1,3 +1,4 @@
+import { isNative } from "@/lib/capacitor";
 import type { TrackKind } from "@/lib/radio/store";
 import { bbcNextPollDelayMs, bbcServiceIdForStation } from "@/lib/radio/bbc";
 import { directIcyRoute, fetchIcyTitles, type IcyOutcome, type IcyTitle } from "@/lib/radio/icy";
@@ -161,29 +162,43 @@ function connectRadiolisePush(context: ProbeContext): void {
   });
 }
 
+/**
+ * Probe endpoint for a BBC service: the dev proxy, the canonical site on the
+ * APK (where a relative URL would hit the local shell), and the site origin
+ * on web.
+ */
+function bbcProbeEndpoint(service: string): string {
+  const query = `service=${encodeURIComponent(service)}`;
+  if (import.meta.env.DEV) return `/__bbc/probe?${query}`;
+  if (isNative()) {
+    // APK builds bake no VITE_CANONICAL_URL (CI sets no Vite env and
+    // wrangler vars never reach the client), so use the hardcoded site URL
+    // instead. Without this BBC titles never leave the device.
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- empty env var counts as unset and falls through to the hardcoded site URL
+    const canonical = envString("VITE_CANONICAL_URL") || siteConfig.url;
+    return `${canonical.replace(/\/+$/, "")}/api/bbc-title?${query}`;
+  }
+  return `/api/bbc-title?${query}`;
+}
+
+/**
+ * Probe endpoint for one ICY station URL: the dev proxy, the canonical site on
+ * the APK, and the site origin on web. Null means the APK baked no canonical
+ * origin, so there is nothing reachable to probe.
+ */
+function icyProbeEndpoint(url: string): string | null {
+  const query = `url=${encodeURIComponent(url)}&titles=1`;
+  if (import.meta.env.DEV) return `/__icy/probe?${query}`;
+  if (isNative()) {
+    const canonical = envString("VITE_CANONICAL_URL");
+    return canonical === undefined ? null : `${canonical.replace(/\/+$/, "")}/api/icy-title?${query}`;
+  }
+  return `/api/icy-title?${query}`;
+}
+
 /** BBC RMS verdict; a non-ok response means "no data right now", not an error. */
 async function refreshBbcTitle(context: ProbeContext, service: string): Promise<Record<string, unknown> | null> {
-  const query = `service=${encodeURIComponent(service)}`;
-  let endpoint: string | null = null;
-  if (import.meta.env.DEV) {
-    endpoint = `/__bbc/probe?${query}`;
-  } else {
-    // Dynamic import: @capacitor/core must never load at module scope
-    // (node/unit-test contexts have no native bridge).
-    const { isNative } = await import("@/lib/capacitor");
-    if (isNative()) {
-      // APK builds bake no VITE_CANONICAL_URL (CI sets no Vite env and
-      // wrangler vars never reach the client), so use the hardcoded site URL
-      // instead. Without this the endpoint stays null and BBC titles never
-      // leave the device.
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- empty env var counts as unset and falls through to the hardcoded site URL
-      const canonical = envString("VITE_CANONICAL_URL") || siteConfig.url;
-      endpoint = `${canonical.replace(/\/+$/, "")}/api/bbc-title?${query}`;
-    } else {
-      endpoint = `/api/bbc-title?${query}`;
-    }
-  }
-  if (endpoint === null) return null;
+  const endpoint = bbcProbeEndpoint(service);
   try {
     const response = await fetch(endpoint, { signal: context.controller.signal });
     if (!response.ok) return null;
@@ -289,23 +304,7 @@ function refreshOnce(context: ProbeContext): void {
       // (no CORS limits, follows redirects); prod web and APK call the
       // edge-cached /api/icy-title function (absolute URL on native, where
       // relative would hit the local shell).
-      const probePath = `/api/icy-title?url=${encodeURIComponent(context.url)}&titles=1`;
-      let endpoint: string | null = null;
-      if (import.meta.env.DEV) {
-        endpoint = `/__icy/probe?url=${encodeURIComponent(context.url)}&titles=1`;
-      } else {
-        // Dynamic import: @capacitor/core must never load at module scope.
-        const { isNative } = await import("@/lib/capacitor");
-        if (isNative()) {
-          const canonical = envString("VITE_CANONICAL_URL");
-          endpoint =
-            canonical === undefined
-              ? null
-              : `${canonical.replace(/\/+$/, "")}/api/icy-title?url=${encodeURIComponent(context.url)}`;
-        } else {
-          endpoint = probePath;
-        }
-      }
+      const endpoint = icyProbeEndpoint(context.url);
       if (endpoint === null) return;
       try {
         const response = await fetch(endpoint, { signal: context.controller.signal });

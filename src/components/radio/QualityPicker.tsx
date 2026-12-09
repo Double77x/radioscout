@@ -1,10 +1,8 @@
 import { AudioLines } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { usePersistentString } from "@/hooks/use-persistent-state";
+import { queryClient } from "@/lib/query-client";
 import { normalizeMinBitrate, QUALITY_KEY, QUALITY_OPTIONS, qualityLabel } from "@/lib/radio/quality";
-
-/** Query client stays out of the initial bundle — loaded on demand. */
-const loadQueryClient = () => import("@/lib/query-client");
 
 /** Stable fallback for the persisted hook (referential stability matters). */
 const ANY_QUALITY = "0";
@@ -21,7 +19,7 @@ export function QualityPicker() {
   const select = (minBitrate: number) => {
     setQuality(String(normalizeMinBitrate(minBitrate)));
     // Keys already carry the minimum, but favour instant consistency.
-    void loadQueryClient().then(({ queryClient }) => queryClient.invalidateQueries({ queryKey: ["radio"] }));
+    void queryClient.invalidateQueries({ queryKey: ["radio"] });
   };
 
   return (
