@@ -21,6 +21,7 @@ import { useIsClient } from "@/hooks/use-is-client";
 import { usePersistentString, usePersistentStrings } from "@/hooks/use-persistent-state";
 import { togglePlay, usePlayer } from "@/hooks/use-player";
 import { useOpenStationDetail } from "@/hooks/use-station-detail";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { isNative } from "@/lib/capacitor";
 import { formatListeningTime, formatTags } from "@/lib/radio/format";
 import { LANGUAGES_KEY } from "@/lib/radio/languages";
@@ -48,6 +49,8 @@ const HOME_SECTION_IDS = new Set(["saved", "top", "british", "recent", "stats"])
 const LANGUAGES_FALLBACK: string[] = [];
 const COUNTRIES_FALLBACK: string[] = [];
 const QUALITY_FALLBACK = "0";
+/** Quiet period before typed search text drives a directory query. */
+const SEARCH_DEBOUNCE_MS = 200;
 
 export default function HomePage() {
   const { q = "", tag = "all" } = routeApi.useSearch();
@@ -63,13 +66,19 @@ export default function HomePage() {
   const countryLabel = countries.map((name) => displayCountryName(name)).join(", ");
   const qualitySetting = minBitrate > 0 ? qualityLabel(minBitrate) : "";
   const top = useTopStations("votes", languages, minBitrate, countries);
-  // Matches RadioHeader's hydration gate: the prerender has no search state,
-  // so a direct `/?q=` / `/?tag=` load renders home sections until the client
+  // Typed search settles before it fetches: the URL still updates per
+  // keystroke (shareable mid-word, cursor logic in RadioHeader untouched),
+  // but a burst of keystrokes costs one directory round-trip, not one per
+  // key. The hook returns the initial value immediately, so a direct
+  // `/?q=` load searches at once; genre tags are discrete clicks and stay
+  // immediate. Matches RadioHeader's hydration gate: the prerender has no
+  // search state, so a direct load renders home sections until the client
   // takes over instead of mismatching the results branch (React #418).
-  const filtering = isClient && (q.trim() !== "" || tag !== "all");
+  const debouncedQuery = useDebouncedValue(q.trim(), SEARCH_DEBOUNCE_MS);
+  const filtering = isClient && (debouncedQuery !== "" || tag !== "all");
   const search = useStationSearch(
     {
-      name: q.trim() || undefined,
+      name: debouncedQuery || undefined,
       tag: tag === "all" ? undefined : tag,
       limit: 50,
       languages,

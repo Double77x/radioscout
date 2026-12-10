@@ -24,7 +24,7 @@ const loadTopVoted = (languages: string[], minBitrate: number, countries: string
   import("@/lib/radio/api").then((api) => api.topVotedStations(50, languages, minBitrate, countries));
 const loadTopClicked = (languages: string[], minBitrate: number, countries: string[]) => () =>
   import("@/lib/radio/api").then((api) => api.topClickedStations(50, languages, minBitrate, countries));
-const loadSearch = (search: StationSearch) =>
+const loadSearch = (search: StationSearch, signal?: AbortSignal) =>
   import("@/lib/radio/api").then((api) => {
     if ((search.name ?? "").trim() !== "") {
       return api.searchStationsIlike(
@@ -34,10 +34,11 @@ const loadSearch = (search: StationSearch) =>
         search.languages,
         search.minBitrate,
         search.countries,
+        signal,
       );
     }
     // Genre chips: highest-rated top 50 for the tag, not most-clicked.
-    return api.searchStations({ ...search, order: "votes" });
+    return api.searchStations({ ...search, order: "votes" }, signal);
   });
 const loadStats = () => import("@/lib/radio/api").then((api) => api.serverStats());
 const loadSurpriseFallback = (languages: string[], minBitrate: number, countries: string[]) => () =>
@@ -81,7 +82,9 @@ export function useStationSearch(search: StationSearch, active: boolean) {
   const hasQuery = (search.name ?? "").trim().length > 0 || (search.tag ?? "").trim().length > 0;
   return useQuery({
     queryKey: [...RADIO_KEY, "search", search],
-    queryFn: () => loadSearch(search),
+    // The query signal aborts a superseded search's in-flight requests
+    // instead of letting them run to completion behind the scenes.
+    queryFn: ({ signal }) => loadSearch(search, signal),
     enabled: isClient && active && hasQuery,
     staleTime: STALE_MS,
     placeholderData: keepPreviousData,

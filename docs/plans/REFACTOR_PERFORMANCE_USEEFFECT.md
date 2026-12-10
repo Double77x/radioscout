@@ -40,9 +40,9 @@ No data fetching in any effect (TanStack Query owns it: `use-radio.ts` with `ena
 - [x] `emit()` call count per user gesture unchanged (play/pause/switch/sleep-fire paths).
 - [x] Prerender still emits skeletons only; `pnpm build` prints `Prerendered 9 pages` with no hang (the `query-client.ts:19` `gcTime: 0` server guard stays intact).
 
-## 5. Re-audit 2026-10-22 (23 call sites, 14 files)
+## 5. Re-audit 2026-10-22 (26 call sites, 17 files)
 
-`grep -rn "useEffect(" src` finds 25 call sites (24 before the lyrics overlay was replaced by the untimed block in the station sheet), up from the 12 this plan recorded at landing; the table in §1 is that snapshot and its line numbers have moved. Every site below is a subscription, a timer, an imperative browser/bridge call or a canvas paint. None fetches data, and none syncs state that could be derived.
+`grep -rn "useEffect(" src` finds 26 call sites (25 at the 2026-10-22 re-audit, plus the search debounce timer added 2026-12-10), up from the 12 this plan recorded at landing; the table in §1 is that snapshot and its line numbers have moved. Every site below is a subscription, a timer, an imperative browser/bridge call or a canvas paint. None fetches data, and none syncs state that could be derived.
 
 | File | Sites | Why it is imperative |
 |------|-------|----------------------|
@@ -59,6 +59,7 @@ No data fetching in any effect (TanStack Query owns it: `use-radio.ts` with `ena
 | `components/theme.tsx` | 2 | `documentElement` class and attribute writes, `storage` subscription |
 | `hooks/use-agentic-play.ts` | 1 | One-shot `?play=` handling |
 | `hooks/use-autoplay-on-launch.ts` | 1 | One-shot cold-start decision from persisted exit intent and the native service's current station |
+| `hooks/use-debounced-value.ts` | 1 | Debounce timer: settles a value after a quiet period (station search text), cleanup clears the pending timer on change/unmount; the value is router-derived so no handler owns the update, and `useDeferredValue` guarantees no quiet period |
 | `hooks/use-dock-volume.ts` | 1 | Autohide timer cleanup |
 | `hooks/use-sleep-countdown.ts` | 1 | 20 s countdown tick |
 | `pages/Home.tsx` | 1 | `open-home-section` subscription |

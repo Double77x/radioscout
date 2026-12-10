@@ -15,13 +15,33 @@ const SERVERS = [
 
 const TIMEOUT_MS = 10_000;
 
+/**
+ * Caller signal combined with the per-request timeout. AbortSignal
+ * combinators throw synchronously on older browsers rather than returning
+ * a rejected promise, so fall back to the timeout alone (the pre-abort
+ * check in `fetchJson` still honours an already-aborted caller).
+ */
+function combineSignal(callerSignal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  if (callerSignal === undefined) return timeout;
+  try {
+    return AbortSignal.any([callerSignal, timeout]);
+  } catch {
+    return timeout;
+  }
+}
+
 async function fetchJson(path: string, init?: RequestInit): Promise<unknown> {
+  const callerSignal = init?.signal ?? undefined;
   let lastError: unknown = null;
   for (const base of SERVERS) {
+    // A caller abort (superseded search, unmounted query) is terminal: the
+    // caller has moved on, so do not fail over to the next mirror.
+    if (callerSignal?.aborted) throw callerSignal.reason ?? new DOMException("Aborted", "AbortError");
     try {
       const response = await fetch(`${base}${path}`, {
         ...init,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: combineSignal(callerSignal),
       });
       if (!response.ok) {
         lastError = new Error(`radio-browser ${response.status}`);
@@ -29,6 +49,7 @@ async function fetchJson(path: string, init?: RequestInit): Promise<unknown> {
       }
       return (await response.json()) as unknown;
     } catch (error: unknown) {
+      if (callerSignal?.aborted) throw error;
       lastError = error;
     }
   }
@@ -101,7 +122,7 @@ interface ChartPage {
   want: number;
 }
 
-async function searchPaged(page: ChartPage): Promise<Station[]> {
+async function searchPaged(page: ChartPage, signal?: AbortSignal): Promise<Station[]> {
   const seen = new Set<string>();
   const out: Station[] = [];
   for (let index = 0; index < CHART_MAX_PAGES && out.length < page.want; index++) {
@@ -115,7 +136,7 @@ async function searchPaged(page: ChartPage): Promise<Station[]> {
       order: page.order,
       reverse: "true",
     });
-    const raw = parseStations(await fetchJson(`/json/stations/search${query}`));
+    const raw = parseStations(await fetchJson(`/json/stations/search${query}`, { signal }));
     if (raw.length === 0) break;
     // Unknown-http rows can't play on an https page or in the APK WebView —
     // drop them so every visible station is playable. Verified upgrade hosts
@@ -134,18 +155,20 @@ async function searchPaged(page: ChartPage): Promise<Station[]> {
 }
 
 /** Mirrors the browse/search lists (stations, categories, tags fragments). */
-export async function searchStations(search: StationSearch): Promise<Station[]> {
+export async function searchStations(search: StationSearch, signal?: AbortSignal): Promise<Station[]> {
   const languages = (search.languages ?? []).filter((language) => language !== "");
   const countries = (search.countries ?? []).filter((country) => country !== "");
   if (languages.length > 1) {
     const batched = await Promise.all(
-      languages.map((language) => searchStations({ ...search, languages: [language] })),
+      languages.map((language) => searchStations({ ...search, languages: [language] }, signal)),
     );
     // Inner calls are already playable-filtered; just dedupe the merge.
     return dedupeStations(batched.flat());
   }
   if (countries.length > 1) {
-    const batched = await Promise.all(countries.map((country) => searchStations({ ...search, countries: [country] })));
+    const batched = await Promise.all(
+      countries.map((country) => searchStations({ ...search, countries: [country] }, signal)),
+    );
     // Inner calls are already playable-filtered; just dedupe the merge.
     return dedupeStations(batched.flat());
   }
@@ -154,14 +177,17 @@ export async function searchStations(search: StationSearch): Promise<Station[]> 
   // Chart/genre lists page until full; free-text anchors keep one request —
   // the ILIKE matcher manages its own candidate pool from those rows.
   if ((search.name ?? "").trim() === "") {
-    return searchPaged({
-      tag: search.tag,
-      country,
-      language: languages[0],
-      order: search.order ?? "clickcount",
-      minBitrate,
-      want: search.limit ?? 50,
-    });
+    return searchPaged(
+      {
+        tag: search.tag,
+        country,
+        language: languages[0],
+        order: search.order ?? "clickcount",
+        minBitrate,
+        want: search.limit ?? 50,
+      },
+      signal,
+    );
   }
   const query = searchParams({
     name: search.name,
@@ -176,7 +202,7 @@ export async function searchStations(search: StationSearch): Promise<Station[]> 
   // Unknown-http rows can't play on an https page or in the APK WebView —
   // drop them so every visible station is playable. Verified upgrade hosts
   // survive as canonical https (see `canonicalStreamUrl`).
-  const playable = filterPlayableStations(parseStations(await fetchJson(`/json/stations/search${query}`)));
+  const playable = filterPlayableStations(parseStations(await fetchJson(`/json/stations/search${query}`, { signal })));
   return filterByMinBitrate(playable, minBitrate);
 }
 
@@ -207,6 +233,7 @@ export async function searchStationsIlike(
   languages: string[] = [],
   minBitrate = 0,
   countries: string[] = [],
+  signal?: AbortSignal,
 ): Promise<Station[]> {
   const terms = normalize(query)
     .split(/[\s,/_-]+/)
@@ -216,7 +243,9 @@ export async function searchStationsIlike(
   // Longest terms first, fetched together — the server ranks each by clicks.
   // Language/country fan-out (if any) happens inside `searchStations`.
   const batched = await Promise.all(
-    anchors.slice(0, 2).map((anchor) => searchStations({ name: anchor, limit: 100, languages, countries, minBitrate })),
+    anchors
+      .slice(0, 2)
+      .map((anchor) => searchStations({ name: anchor, limit: 100, languages, countries, minBitrate }, signal)),
   );
   const seen = new Set<string>();
   const candidates: Station[] = [];

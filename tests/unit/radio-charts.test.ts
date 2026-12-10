@@ -139,3 +139,34 @@ describe("chart over-fetch", () => {
     expect(stations.map((station) => station.stationuuid)).toEqual(["known"]);
   });
 });
+
+describe("search abort", () => {
+  it("never fetches when the caller signal is already aborted", async () => {
+    const seen: string[] = [];
+    stubFetch([], seen);
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(searchStations({ name: "jazz" }, controller.signal)).rejects.toThrow();
+    expect(seen).toHaveLength(0);
+  });
+
+  it("aborts in flight without failing over to the next mirror", async () => {
+    const seen: string[] = [];
+    (globalThis as Record<string, unknown>).fetch = (url: unknown, init?: { signal?: AbortSignal }) => {
+      seen.push(String(url));
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      });
+    };
+    const controller = new AbortController();
+    const pending = searchStations({ name: "jazz" }, controller.signal);
+    controller.abort();
+
+    await expect(pending).rejects.toThrow();
+    // One attempt only: a caller abort is terminal, not a mirror failure.
+    expect(seen).toHaveLength(1);
+  });
+});

@@ -61,6 +61,7 @@ export default {
             "src/components/theme.tsx": 2,
             "src/hooks/use-agentic-play.ts": 1,
             "src/hooks/use-autoplay-on-launch.ts": 1,
+            "src/hooks/use-debounced-value.ts": 1,
             "src/hooks/use-dock-volume.ts": 1,
             "src/hooks/use-sleep-countdown.ts": 1,
             "src/pages/Home.tsx": 1,
