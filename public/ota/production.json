@@ -2,6 +2,13 @@
   "channel": "production",
   "versions": [
     {
+      "version": "0.4.8+ota.1",
+      "min_version_code": 408,
+      "max_version_code": null,
+      "url": "https://github.com/Double77x/radioscout/releases/download/ota-production-0.4.8+ota.1/0.4.8%2Bota.1.zip",
+      "checksum": "cca07570515ab5d366f8b55fddec8722c5af68d1b4a3f2463eed0852b1001178"
+    },
+    {
       "version": "0.4.5+ota.1",
       "min_version_code": 405,
       "max_version_code": null,
@@ -14,13 +21,6 @@
       "max_version_code": null,
       "url": "https://github.com/Double77x/radioscout/releases/download/ota-production-0.4.4+ota.2/0.4.4%2Bota.2.zip",
       "checksum": "8aaedf756d3a147fd4dc91bb03f4e03b270377ed1535f6a121b6532713fad824"
-    },
-    {
-      "version": "0.4.4+ota.1",
-      "min_version_code": 404,
-      "max_version_code": null,
-      "url": "https://github.com/Double77x/radioscout/releases/download/ota-production-0.4.4+ota.1/0.4.4%2Bota.1.zip",
-      "checksum": "9d705aa7520252961f10fa0064bc107290359a6b1b72456d842592ab9161aa49"
     }
   ]
 }
