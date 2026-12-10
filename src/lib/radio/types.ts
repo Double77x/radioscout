@@ -1,43 +1,46 @@
-import { z } from "zod";
+import { isRecord } from "../utils";
 
 /**
  * Station model. Clean-room TS port of RadioDroid's
  * `DataRadioStation.DecodeJson()` field set — same radio-browser.info
  * JSON, none of the Parcelable baggage.
+ *
+ * Hand-parsed (`parseStation` below) rather than zod-validated: this
+ * module sits in the initial bundle via the player engine, and zod stays
+ * in the lazy chunks. Backup restore validation mirrors this shape with
+ * zod in `backup.ts` — keep the field lists in step.
  */
-export const stationSchema = z.object({
-  stationuuid: z.string().min(1),
-  name: z.string().catch("Unknown station"),
+export interface Station {
+  stationuuid: string;
+  name: string;
   /** Direct stream URL (may be a playlist; resolve via `json/url/` first). */
-  url: z.string().catch(""),
+  url: string;
   /** Server-resolved stream URL when the API provides one. */
-  url_resolved: z.string().catch(""),
-  homepage: z.string().catch(""),
-  favicon: z.string().catch(""),
-  tags: z.string().catch(""),
-  country: z.string().catch(""),
-  countrycode: z.string().catch(""),
-  state: z.string().catch(""),
-  language: z.string().catch(""),
-  codec: z.string().catch(""),
-  bitrate: z.coerce.number().catch(0),
-  hls: z.coerce.number().catch(0),
-  votes: z.coerce.number().catch(0),
-  clickcount: z.coerce.number().catch(0),
-  clicktrend: z.coerce.number().catch(0),
-  lastcheckok: z.coerce.number().catch(1),
+  url_resolved: string;
+  homepage: string;
+  favicon: string;
+  tags: string;
+  country: string;
+  countrycode: string;
+  state: string;
+  language: string;
+  codec: string;
+  bitrate: number;
+  hls: number;
+  votes: number;
+  clickcount: number;
+  clicktrend: number;
+  lastcheckok: number;
   /** Extended backend fields (absent on older mirrors — all default safe). */
-  languagecodes: z.string().catch(""),
-  iso_3166_2: z.string().catch(""),
-  ssl_error: z.coerce.number().catch(0),
-  geo_lat: z.coerce.number().catch(0),
-  geo_long: z.coerce.number().catch(0),
-  lastchangetime_iso8601: z.string().catch(""),
-  lastcheckoktime_iso8601: z.string().catch(""),
-  clicktimestamp_iso8601: z.string().catch(""),
-});
-
-export type Station = z.infer<typeof stationSchema>;
+  languagecodes: string;
+  iso_3166_2: string;
+  ssl_error: number;
+  geo_lat: number;
+  geo_long: number;
+  lastchangetime_iso8601: string;
+  lastcheckoktime_iso8601: string;
+  clicktimestamp_iso8601: string;
+}
 
 /** Defaults for every field — applied to stored snapshots saved before newer keys existed. */
 export const EMPTY_STATION: Station = {
@@ -74,16 +77,59 @@ export function withStationDefaults(snapshot: Partial<Station>): Station {
   return { ...EMPTY_STATION, ...snapshot };
 }
 
+/** String field with default: non-string values fall back. */
+function stringField(row: Record<string, unknown>, key: string, fallback: string): string {
+  const value = row[key];
+  return typeof value === "string" ? value : fallback;
+}
+
+/** Coerced number field with default: numeric strings coerce, NaN falls back. */
+function numberField(row: Record<string, unknown>, key: string, fallback: number): number {
+  const coerced = Number(row[key]);
+  return Number.isNaN(coerced) ? fallback : coerced;
+}
+
 /** Parse one station; null when the row is missing its uuid. */
 export function parseStation(row: unknown): Station | null {
-  const parsed = stationSchema.safeParse(row);
-  if (!parsed.success) return null;
-  const clean = splitQualityFromName(parsed.data.name);
-  const apiCodec = /^unknown$/i.test(parsed.data.codec) ? "" : parsed.data.codec;
+  if (!isRecord(row)) return null;
+  if (Array.isArray(row)) return null;
+  const record: Record<string, unknown> = row;
+  const stationuuid = record.stationuuid;
+  if (typeof stationuuid !== "string" || stationuuid.length === 0) return null;
+  const parsed: Station = {
+    stationuuid,
+    name: stringField(record, "name", "Unknown station"),
+    url: stringField(record, "url", ""),
+    url_resolved: stringField(record, "url_resolved", ""),
+    homepage: stringField(record, "homepage", ""),
+    favicon: stringField(record, "favicon", ""),
+    tags: stringField(record, "tags", ""),
+    country: stringField(record, "country", ""),
+    countrycode: stringField(record, "countrycode", ""),
+    state: stringField(record, "state", ""),
+    language: stringField(record, "language", ""),
+    codec: stringField(record, "codec", ""),
+    bitrate: numberField(record, "bitrate", 0),
+    hls: numberField(record, "hls", 0),
+    votes: numberField(record, "votes", 0),
+    clickcount: numberField(record, "clickcount", 0),
+    clicktrend: numberField(record, "clicktrend", 0),
+    lastcheckok: numberField(record, "lastcheckok", 1),
+    languagecodes: stringField(record, "languagecodes", ""),
+    iso_3166_2: stringField(record, "iso_3166_2", ""),
+    ssl_error: numberField(record, "ssl_error", 0),
+    geo_lat: numberField(record, "geo_lat", 0),
+    geo_long: numberField(record, "geo_long", 0),
+    lastchangetime_iso8601: stringField(record, "lastchangetime_iso8601", ""),
+    lastcheckoktime_iso8601: stringField(record, "lastcheckoktime_iso8601", ""),
+    clicktimestamp_iso8601: stringField(record, "clicktimestamp_iso8601", ""),
+  };
+  const clean = splitQualityFromName(parsed.name);
+  const apiCodec = /^unknown$/i.test(parsed.codec) ? "" : parsed.codec;
   return {
-    ...parsed.data,
+    ...parsed,
     name: clean.name,
-    bitrate: parsed.data.bitrate > 0 ? parsed.data.bitrate : clean.bitrate,
+    bitrate: parsed.bitrate > 0 ? parsed.bitrate : clean.bitrate,
     codec: apiCodec === "" ? clean.codec : apiCodec,
   };
 }

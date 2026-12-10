@@ -134,6 +134,9 @@ export default defineConfig(({ mode }) => {
           // Render-path chunks only (first paint). The data layer
           // (vendor-dexie) loads on demand right after
           // paint — preloading it would contend with the critical path.
+          // vendor-zod is deliberately absent: validation lives in lazy
+          // chunks (backup restore, lyrics, directory api) — preloading it
+          // would contend with first paint for no render-path benefit.
           const coreChunks = [
             "vendor-react-",
             "vendor-ts-",
@@ -143,7 +146,6 @@ export default defineConfig(({ mode }) => {
             "vendor-sonner",
             "vendor-floating",
             "vendor-fuse",
-            "vendor-zod",
           ];
           return deps.filter((dep) => coreChunks.some((core) => dep.includes(core)));
         },

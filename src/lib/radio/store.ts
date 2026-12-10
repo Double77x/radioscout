@@ -294,10 +294,6 @@ export async function listFavourites(database: RadioDB = radioDb): Promise<Favou
   return whole.toSorted((a, b) => a.sort - b.sort);
 }
 
-export async function isFavourite(stationuuid: string, database: RadioDB = radioDb): Promise<boolean> {
-  return (await database.favourites.get(stationuuid)) !== undefined;
-}
-
 /** Toggle; returns true when the station is now a favourite. */
 export async function toggleFavourite(station: Station, database: RadioDB = radioDb): Promise<boolean> {
   const existing = await database.favourites.get(station.stationuuid);

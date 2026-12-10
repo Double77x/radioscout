@@ -17,7 +17,6 @@ import {
   type RadioDB,
   type TrackRow,
 } from "@/lib/radio/store";
-import { stationSchema } from "@/lib/radio/types";
 import { FLAVORS, FLAVOR_STORAGE_KEY, readStoredFlavor, writeStoredFlavor, type Flavor } from "@/lib/theme";
 import { readVotedIds, writeVotedIds } from "@/lib/radio/votes";
 
@@ -31,9 +30,43 @@ export const RADIO_BACKUP_VERSION = 9 as const;
  * state joins as new top-level keys (never renames) so old restores keep
  * working and new restores on old builds fail loudly, not silently.
  */
+/**
+ * Station snapshot shape for restore validation — mirrors `Station` in
+ * types.ts, which is hand-parsed there so zod stays out of the initial
+ * bundle (this module loads on demand). Keep the field lists in step.
+ */
+const stationSnapshotSchema = z.object({
+  stationuuid: z.string().min(1),
+  name: z.string().catch("Unknown station"),
+  url: z.string().catch(""),
+  url_resolved: z.string().catch(""),
+  homepage: z.string().catch(""),
+  favicon: z.string().catch(""),
+  tags: z.string().catch(""),
+  country: z.string().catch(""),
+  countrycode: z.string().catch(""),
+  state: z.string().catch(""),
+  language: z.string().catch(""),
+  codec: z.string().catch(""),
+  bitrate: z.coerce.number().catch(0),
+  hls: z.coerce.number().catch(0),
+  votes: z.coerce.number().catch(0),
+  clickcount: z.coerce.number().catch(0),
+  clicktrend: z.coerce.number().catch(0),
+  lastcheckok: z.coerce.number().catch(1),
+  languagecodes: z.string().catch(""),
+  iso_3166_2: z.string().catch(""),
+  ssl_error: z.coerce.number().catch(0),
+  geo_lat: z.coerce.number().catch(0),
+  geo_long: z.coerce.number().catch(0),
+  lastchangetime_iso8601: z.string().catch(""),
+  lastcheckoktime_iso8601: z.string().catch(""),
+  clicktimestamp_iso8601: z.string().catch(""),
+});
+
 const favouriteRowSchema = z.object({
   stationuuid: z.string().min(1),
-  snapshot: stationSchema,
+  snapshot: stationSnapshotSchema,
   saved_at: z.string(),
   sort: z.number(),
 });
@@ -41,7 +74,7 @@ const favouriteRowSchema = z.object({
 const historyRowSchema = z.object({
   id: z.number().optional(),
   stationuuid: z.string().min(1),
-  snapshot: stationSchema,
+  snapshot: stationSnapshotSchema,
   played_at: z.string(),
 });
 
