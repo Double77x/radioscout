@@ -8,8 +8,10 @@ import { isNative } from "@/lib/capacitor";
  * What offline means here: the shell, favourites, history, stats and the
  * cached directory stay readable with no connection; playback still needs
  * the network (live streams are never cached — see `scripts/generate-sw.mjs`).
- * The two toasts below are the whole update UX: ready once on first install,
- * then a reload action whenever a waiting worker means a new bundle landed.
+ * The toast below is the whole update UX: a reload action whenever a waiting
+ * worker means a new bundle landed. First install is silent — offline scope
+ * is documented on the Features and Changelog pages, not announced in a toast
+ * the user sees while online.
  */
 export function registerServiceWorker(): void {
   if (isNative()) return;
@@ -25,13 +27,6 @@ export function registerServiceWorker(): void {
         .register("/sw.js")
         .then(
           (registration) => {
-            // Fresh install with no controller yet: the shell just became
-            // offline-capable.
-            if (!navigator.serviceWorker.controller) {
-              toast("Available offline", {
-                description: "Favourites, history and stats open without a connection — playback still needs one.",
-              });
-            }
             // A waiting worker means a newer bundle already downloaded.
             if (registration.waiting) {
               notifyWaiting(registration.waiting);
