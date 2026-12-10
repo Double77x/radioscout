@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ddgArtworkUrl, isDdgPlaceholder, wsrvArtworkUrl } from "@/lib/radio/artwork";
+import {
+  ARTWORK_SESSION_WIDTH_PX,
+  ARTWORK_THUMB_WIDTH_PX,
+  ddgArtworkUrl,
+  isDdgPlaceholder,
+  wsrvArtworkUrl,
+} from "@/lib/radio/artwork";
 
 const TUNEIN = "https://cdn-radiotime-logos.tunein.com/s24939q.png";
 const HTTP_ROW = "http://www.smoothradio.com/assets_v4r/smooth/img/favicon-196x196.png";
@@ -64,8 +70,25 @@ describe("isDdgPlaceholder", () => {
 
 describe("wsrvArtworkUrl (primary leg)", () => {
   it("passes the full URL including scheme (stripped form breaks TLS-only ports)", () => {
-    expect(wsrvArtworkUrl(TUNEIN)).toBe(`https://wsrv.nl/?url=${encodeURIComponent(TUNEIN)}`);
-    expect(wsrvArtworkUrl(HTTP_ROW)).toBe(`https://wsrv.nl/?url=${encodeURIComponent(HTTP_ROW)}`);
+    expect(wsrvArtworkUrl(TUNEIN)).toBe(`https://wsrv.nl/?url=${encodeURIComponent(TUNEIN)}&w=192&we&q=90`);
+    expect(wsrvArtworkUrl(HTTP_ROW)).toBe(`https://wsrv.nl/?url=${encodeURIComponent(HTTP_ROW)}&w=192&we&q=90`);
+  });
+
+  it("resizes at the proxy without enlargement and without format conversion", () => {
+    // `&we` is load-bearing: without it wsrv upscales a 145px source to the
+    // 192 cap (+86% bytes measured). No `output` param, so the origin format
+    // (PNG/SVG/GIF, alpha and animation included) survives the resize.
+    const url = new URL(wsrvArtworkUrl(TUNEIN));
+    expect(url.searchParams.get("w")).toBe(String(ARTWORK_THUMB_WIDTH_PX));
+    expect(url.search).toContain("&we");
+    expect(url.searchParams.get("output")).toBeNull();
+  });
+
+  it("takes the session width for MediaSession artwork", () => {
+    expect(wsrvArtworkUrl(TUNEIN, ARTWORK_SESSION_WIDTH_PX)).toBe(
+      `https://wsrv.nl/?url=${encodeURIComponent(TUNEIN)}&w=512&we&q=90`,
+    );
+    expect(wsrvArtworkUrl("", ARTWORK_SESSION_WIDTH_PX)).toBe("");
   });
 
   it("blank in, blank out", () => {

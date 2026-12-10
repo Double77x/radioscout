@@ -11,7 +11,7 @@
  */
 import { formatCountryName, formatTags } from "@/lib/radio/format";
 import { pickPlayableUrl, type Station } from "@/lib/radio/types";
-import { ddgArtworkUrl, wsrvArtworkUrl } from "@/lib/radio/artwork";
+import { ARTWORK_SESSION_WIDTH_PX, ddgArtworkUrl, wsrvArtworkUrl } from "@/lib/radio/artwork";
 import { destroyHls } from "@/lib/player/hls";
 
 /** Shown instead of the generic failure when the stream is HTTP-only on a secure page. */
@@ -86,7 +86,7 @@ export function playlistItems(rows: { stationuuid: string; snapshot: Station }[]
     url: pickPlayableUrl(row.snapshot),
     title: row.snapshot.name,
     artist: nativeTrackArtist(row.snapshot),
-    artwork: wsrvArtworkUrl(row.snapshot.favicon),
+    artwork: wsrvArtworkUrl(row.snapshot.favicon, ARTWORK_SESSION_WIDTH_PX),
   }));
 }
 
@@ -112,7 +112,7 @@ export function buildSkipPlaylist(
     url: currentUrl,
     title: current.name,
     artist: nativeTrackArtist(current),
-    artwork: wsrvArtworkUrl(current.favicon),
+    artwork: wsrvArtworkUrl(current.favicon, ARTWORK_SESSION_WIDTH_PX),
   };
   if (index !== -1) {
     items[index] = here;
@@ -148,7 +148,7 @@ export function updateMediaSession(
         station.favicon === ""
           ? []
           : [
-              { src: wsrvArtworkUrl(station.favicon), sizes: "512x512", type: "image/png" },
+              { src: wsrvArtworkUrl(station.favicon, ARTWORK_SESSION_WIDTH_PX), sizes: "512x512", type: "image/png" },
               { src: ddgArtworkUrl(station.favicon), sizes: "512x512", type: "image/png" },
             ],
     });

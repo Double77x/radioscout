@@ -73,7 +73,7 @@ import {
   upgradeInsecureUrl,
   type Station,
 } from "@/lib/radio/types";
-import { wsrvArtworkUrl } from "@/lib/radio/artwork";
+import { ARTWORK_SESSION_WIDTH_PX, wsrvArtworkUrl } from "@/lib/radio/artwork";
 
 /**
  * Playback state machine, and the app's largest module. On the APK the Media3
@@ -967,7 +967,7 @@ async function playViaNative(
       url,
       title: station.name,
       artist: nativeTrackArtist(station),
-      artwork: wsrvArtworkUrl(station.favicon),
+      artwork: wsrvArtworkUrl(station.favicon, ARTWORK_SESSION_WIDTH_PX),
       volume: handoff ? snapshot.volume : 0,
       muted: handoff ? snapshot.muted : false,
       leveling: normalizeOn,

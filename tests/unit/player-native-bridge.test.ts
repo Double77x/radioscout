@@ -225,6 +225,19 @@ describe("buildSkipPlaylist", () => {
     // Directory URL as stored — the service resolves nothing itself.
     expect(items[0]).toMatchObject({ stationuuid: "a", url: "http://a.fm/s", title: "A FM" });
   });
+
+  it("requests session-sized artwork, not the thumbnail width", () => {
+    // Playlist/session art renders on lock-screen and car surfaces at sizes
+    // far beyond the 192px thumbnail cap, so it passes the 512px session
+    // width explicitly (see artwork.ts).
+    const row = {
+      stationuuid: "a",
+      snapshot: station({ stationuuid: "a", name: "A FM", favicon: "https://a.fm/logo.png" }),
+    };
+    const items = playlistItems([row]);
+    expect(items[0]?.artwork).toContain("&w=512&we");
+    expect(items[0]?.artwork).not.toContain("&w=192");
+  });
 });
 
 function playlistRow(

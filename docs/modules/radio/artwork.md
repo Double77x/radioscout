@@ -29,6 +29,7 @@ Widening the check is reasonable if the placeholder moves. Two things to preserv
 
 - **Pass the full source URL including its scheme.** The scheme-stripped form makes wsrv default to plain HTTP, which fails on TLS-only non-standard ports.
 - **Blank in, blank out.** A blank source yields a blank URL so the caller can render its own tile rather than proxying nothing.
+- **The primary leg is resized at the proxy; the fallback leg is not.** `wsrvArtworkUrl()` appends `&w=<cap>&we&q=90`: thumbnails cap at 192px (the widest slot is 56 CSS px, so 192 covers 3x device pixels) and session artwork passes 512 to match its declared size. `&we` (without enlargement) is load-bearing — measured live, omitting it upscaled a 145px PNG to 192px at +86% bytes, while with it a smaller source passes through byte-identical. There is deliberately no `&output=`: wsrv defaults to the origin format, so PNG/SVG/GIF alpha and animation survive apart from pixel dimensions (verified against live wsrv responses: animated WebP kept all pages; do not add `&n=-1`, which stacks frames vertically). `q` only affects jpg/webp re-encodes. The DDG leg has no resize parameters and stays full-size — accepted because it only fires when wsrv cannot decode, typically small `.ico` sources.
 - **`img-src` in `public/_headers` names exactly the two proxy hosts.** A future direct load then fails loudly instead of leaking quietly. This matters because both endpoints are unversioned third parties, so their behaviour can change under us.
 
 ## Lineage
