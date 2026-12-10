@@ -89,4 +89,35 @@ test.describe("Player volume keys", () => {
     await page.keyboard.up("ArrowRight");
     await expect(volumeButton).toHaveAttribute("aria-expanded", "true");
   });
+
+  test("transport and library buttons show themed tooltips on hover, with no native title fallback", async ({
+    page,
+  }) => {
+    const volumeButton = page.getByRole("button", { name: "Volume", exact: true });
+    await volumeButton.hover();
+    await expect(page.getByText("Volume (← / →)", { exact: true })).toBeVisible();
+    // A leftover native `title` would double up with the component tooltip.
+    expect(await volumeButton.getAttribute("title")).toBeNull();
+
+    const pauseButton = page.getByTestId("player-toggle");
+    await pauseButton.hover();
+    await expect(page.getByText("Pause (K)", { exact: true })).toBeVisible();
+    expect(await pauseButton.getAttribute("title")).toBeNull();
+
+    await page.getByRole("button", { name: "Stop playback" }).hover();
+    await expect(page.getByText("Stop", { exact: true })).toBeVisible();
+
+    const rowFavourite = page.getByRole("button", { name: `Save ${STATION.name} to favourites` }).first();
+    await rowFavourite.hover();
+    await expect(page.getByText("Save to favourites", { exact: true })).toBeVisible();
+
+    // Inside the station sheet the tooltip portal must layer above the dialog.
+    await page.getByRole("button", { name: "Keys FM TT 128k · MP3 · ★ 10" }).first().click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: `Vote for ${STATION.name}` }).hover();
+    await expect(page.getByText("Vote", { exact: true })).toBeVisible();
+    await sheet.getByRole("button", { name: `Save ${STATION.name} to favourites` }).hover();
+    await expect(page.getByText("Save to favourites", { exact: true })).toBeVisible();
+  });
 });

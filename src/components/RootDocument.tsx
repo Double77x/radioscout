@@ -28,7 +28,7 @@ export function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <TooltipProvider>
+        <TooltipProvider delay={500}>
           <HotkeysProvider>
             <Outlet />
             <CommandPalette />

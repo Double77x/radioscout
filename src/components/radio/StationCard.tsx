@@ -5,6 +5,7 @@ import { CountryFlag } from "@/components/radio/CountryFlag";
 import { StationArt } from "@/components/radio/StationArt";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Station } from "@/lib/radio/types";
 
 interface StationCardProps {
@@ -114,19 +115,26 @@ export function StationCard({
           </span>
         </span>
       </button>
-      <button
-        type='button'
-        aria-label={favourited ? `Remove ${station.name} from favourites` : `Save ${station.name} to favourites`}
-        aria-pressed={favourited}
-        onClick={() => {
-          onToggleFavourite(station);
-        }}
-        className={cn(
-          "grid size-10 shrink-0 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          favourited ? "text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-        )}>
-        <Star key={favourited ? "saved" : "save"} className='size-5 animate-scout-pop' fill='currentColor' />
-      </button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type='button'
+              aria-label={favourited ? `Remove ${station.name} from favourites` : `Save ${station.name} to favourites`}
+              aria-pressed={favourited}
+              onClick={() => {
+                onToggleFavourite(station);
+              }}
+              className={cn(
+                "grid size-10 shrink-0 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                favourited ? "text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}>
+              <Star key={favourited ? "saved" : "save"} className='size-5 animate-scout-pop' fill='currentColor' />
+            </button>
+          }
+        />
+        <TooltipContent side='top'>{favourited ? "Remove from favourites" : "Save to favourites"}</TooltipContent>
+      </Tooltip>
       {dragHandle}
     </li>
   );

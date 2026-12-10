@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Library, LoaderCircle, Shuffle } from "lucide-react";
 import { focusRadioSearch } from "@/lib/focus-radio-search";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePlayer } from "@/hooks/use-player";
 import { useSleepCountdown } from "@/hooks/use-sleep-countdown";
 import { useDockVolume } from "@/hooks/use-dock-volume";
@@ -134,25 +135,37 @@ export function PlayerDock() {
             />
           ) : (
             <div className='flex shrink-0 items-center gap-2'>
-              <button
-                type='button'
-                onClick={browse}
-                aria-label='Browse stations'
-                title='Browse stations'
-                className='grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'>
-                <Library className='size-5' />
-              </button>
-              <button
-                type='button'
-                onClick={() => {
-                  surprise();
-                }}
-                disabled={isSurprising}
-                aria-label='Surprise me — play a random station'
-                title='Surprise me — play a random station'
-                className='grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60'>
-                {isSurprising ? <LoaderCircle className='size-5 animate-spin' /> : <Shuffle className='size-5' />}
-              </button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type='button'
+                      onClick={browse}
+                      aria-label='Browse stations'
+                      className='grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'>
+                      <Library className='size-5' />
+                    </button>
+                  }
+                />
+                <TooltipContent side='top'>Browse stations</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type='button'
+                      onClick={() => {
+                        surprise();
+                      }}
+                      disabled={isSurprising}
+                      aria-label='Surprise me — play a random station'
+                      className='grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60'>
+                      {isSurprising ? <LoaderCircle className='size-5 animate-spin' /> : <Shuffle className='size-5' />}
+                    </button>
+                  }
+                />
+                <TooltipContent side='top'>Surprise me — play a random station</TooltipContent>
+              </Tooltip>
             </div>
           )}
         </div>
