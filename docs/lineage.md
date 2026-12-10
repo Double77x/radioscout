@@ -115,6 +115,12 @@ step with the headings below, so an entry without a line here fails the build.
 - 2026-12-09 — Capacitor 9, Vite+ 1.10 and the rest of the outdated list, taken together
 - 2026-12-09 — Launch autoplay resolves by exit intent (APK only)
 - 2026-12-09 — Long settings help moves behind a read-more expansion
+- 2026-12-10 — First-install offline toast removed
+- 2026-12-10 — Station artwork resized at the proxy
+- 2026-12-10 — Station search debounced, superseded searches aborted
+- 2026-12-10 — Zod out of the initial preload
+- 2026-12-10 — Dock tooltips move to the themed Base UI primitive
+- 2026-12-10 — Themed tooltips extended to stop, favourite and vote
 
 ## How this fits the other docs
 
@@ -853,3 +859,29 @@ Rejected: pure last-played (the Stop case above), pure Saved #1 (ignores the pau
 The car-display and launch-autoplay switches carried two-paragraph descriptions (mechanism, trade-off, recommendation), making the Audio section the tallest thing in the flyout. Each now shows one short sentence, with the mechanism and trade-offs behind a full-width Read more row that grows the card in place (`SwitchReadMore`: a grid-rows disclosure with a 40px touch target, animating height unless reduced motion is preferred). Titles and switch aria-labels stay stable; the Android smoke opens and collapses both expansions so the pattern cannot silently rot.
 
 Rejected: truncating the descriptions (the trade-off warnings are the point of the copy), an icon-only info popover beside the title (a 24px target nested inside the settings flyout's own popover, with Escape layering and phone-width collision handling to get right for eight lines of text), and per-switch bespoke disclosure markup (the second switch would have drifted from the first). The cost is a taller collapsed card than the icon version; the gain is a control every user already knows how to operate, with no layering at all.
+
+### 2026-12-10 · First-install offline toast removed
+
+Supersedes the offline half of the 2026-10-05 PWA entry's "update/offline toasts". The "Available offline" toast fired once, on first service-worker install, while the user was necessarily online — announcing a state they were not in, then immediately qualifying that playback still needs a connection, which is the part users actually act on. Offline scope (shell, favourites, history and stats readable; playback needs the network) is already stated on the Features and Changelog pages, where it can be read in context instead of interrupting a first visit. Registration and the waiting-worker "Update downloaded" toast are unchanged; first install is now silent.
+
+### 2026-12-10 · Station artwork resized at the proxy
+
+Station logos were proxied full-size and displayed at 36–56 CSS px. The wsrv primary leg now requests a capped resize (`&w=&we&q=90` in `wsrvArtworkUrl`): 192px for thumbnails (56px widest slot × 3 device pixels, with headroom), 512px for session artwork, which passes the width explicitly to match its declared 512x512. `&we` (without enlargement) is the load-bearing parameter: measured against live wsrv responses, omitting it upscaled a 145px PNG to 192px (+86% bytes), while with it smaller sources pass through byte-identical. There is deliberately no `&output=` — wsrv defaults to the origin format, so PNG/SVG/GIF alpha and animation survive apart from pixel dimensions (an animated WebP kept all 8 pages through a resize; `&n=-1` stacked its frames vertically at 9x the bytes and must not be added). `q=90` only touches jpg/webp re-encodes. The DuckDuckGo fallback leg cannot resize and stays full-size, accepted because it fires only when wsrv cannot decode — typically small `.ico` sources. Measured savings on samples: a 1967px JPEG 520KB → 18KB at q=90, a 300px SVG 7.7KB → 4.8KB at 192px; typical favicons at or under the cap are unchanged.
+
+### 2026-12-10 · Station search debounced, superseded searches aborted
+
+Typed station search fired a directory round-trip per keystroke — up to two 100-row anchor fetches from `searchStationsIlike`, with no cancellation of superseded requests. Home now settles the typed text for 200ms through the new `useDebouncedValue` hook before it drives `useStationSearch`. The URL still updates per keystroke (shareable mid-word; RadioHeader's cursor-converge logic untouched), genre tags stay immediate as discrete clicks, and a direct `/?q=` load searches at once because the hook initialises to the current value. The React Query signal threads through the API client (`fetchJson` combines it with the per-request timeout, guarded like `icy.ts`/`lrclib.ts`): a caller abort is terminal — no mirror failover — while timeout failover between mirrors is unchanged.
+
+Rejected: a handler-owned timer in RadioHeader's `onChange` (no new effect, but it reworks the blur/cursor-converge logic and needs callback-ref cleanup for the unmount race; the dedicated hook encapsulates timer plus cleanup once, on the `useDockVolume` timer precedent) and `useDeferredValue` (no guaranteed quiet period, so it would not reliably cut requests). Local searches deliberately stay undebounced — the language/country pickers filter a few hundred in-memory rows behind a virtualizer and Quick Find filters 18 items, where a delay only adds lag. The one new effect is audited in `docs/plans/REFACTOR_PERFORMANCE_USEEFFECT.md` §5 with its `toolchain.config.ts` allowance.
+
+### 2026-12-10 · Zod out of the initial preload
+
+The 83.6KB zod chunk was preloaded on every page through two initial-graph imports: the home route's search schema (four optional strings, `routes/index.tsx`) and `stationSchema` in `radio/types.ts`, which the player engine pulls into first paint. Directory rows are now hand-parsed in `types.ts` (`stringField`/`numberField` replicating the zod catch/coerce semantics; `Station` is an explicit interface), home search params are hand-validated in the route file (non-empty strings only, unknown params stripped, explicit optional return type so `Link to="/"` keeps working without a `search` prop), and `vendor-zod` is removed from the `modulePreload` core chunks in `vite.config.ts`. Zod remains only in lazy chunks: backup restore validation (`stationSnapshotSchema` in `backup.ts` mirrors the `Station` shape — the field list now lives twice and `tsc` plus the backup tests guard the drift) and the LRCLIB records. Verified by build: `index.html` preload drops from 21 assets (~1,265KB) to 20 (~1,181KB), and legal pages preload no zod either. The dead `isFavourite` export flagged by Fallow's full dead-code run is deleted in the same change; the `use-player` re-export facade stays, as its header documents it as intentional.
+
+### 2026-12-10 · Dock tooltips move to the themed Base UI primitive
+
+The dock's four hover hints (volume, play/pause, browse, surprise) were native `title` tooltips — OS-drawn, unthemeable, with delays we do not control. They now use the already-mounted Base UI tooltip (`ui/tooltip.tsx`, previously zero consumers and carrying a fallow-ignore) with a shared 500ms provider delay in `RootDocument` matching standard browser title timing. Existing buttons are passed through `TooltipTrigger`'s `render` prop unchanged (refs, disabled state and handlers preserved by Base UI's prop merging — the volume trigger ref and focus return are e2e-covered), only `title` is removed so the two systems cannot double up. Our `TooltipContent` wrapper gained the `side` passthrough to the Positioner (Base UI puts side there, not on the Popup) so dock tooltips open upward. Header/other native titles (Quick Find, listening-stats bars, country flags) stay native for now; the pattern to follow for them is this swap.
+
+### 2026-12-10 · Themed tooltips extended to stop, favourite and vote
+
+Extends the dock tooltip swap: stop (dock button and the sheet play/stop toggle), favourite (station rows and the sheet star) and vote (sheet thumbs-up) now carry the same Base UI tooltip via the `render` prop, with short texts ("Stop", "Save to favourites"/"Remove from favourites", "Vote"/"Voted"). The tooltip portal layer rises from `z-50` to `z-400` (the settings popover's layer) so tooltips inside the station sheet dialog (`z-300`) are not buried under its backdrop. No native `title` fallback is retained anywhere: title plus component double up on hover, `aria-label`s already provide the accessible name, and touch users lose nothing versus native titles (which do not show on tap either). The vote tooltip is inert while disabled (already voted), matching native behaviour.
