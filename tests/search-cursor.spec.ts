@@ -8,7 +8,47 @@ import { expect, test, type Page } from "@playwright/test";
  *
  * These tests wait for the client-rendered station count first: typing into
  * pre-hydration SSR HTML would be wiped by React's first render.
+ *
+ * The directory is mocked: the count comes from the live stats endpoint,
+ * whose worst-case mirror failover (3 × 10s timeouts) exceeds the gate
+ * timeout below whenever radio-browser is degraded — the assertions here
+ * only care about the input, cursor and URL, not live data.
  */
+
+const STATION = {
+  stationuuid: "aaaaaaaa-1111-1111-1111-111111111111",
+  name: "Cursor FM",
+  url: "https://example.com/cursor.mp3",
+  url_resolved: "",
+  homepage: "",
+  favicon: "",
+  tags: "jazz",
+  country: "Testland",
+  countrycode: "TT",
+  state: "",
+  language: "english",
+  codec: "MP3",
+  bitrate: 128,
+  hls: 0,
+  votes: 10,
+  clickcount: 5,
+  clicktrend: 1,
+  lastcheckok: 1,
+};
+
+/** Deterministic directory — never hits the live servers. */
+async function mockDirectory(page: Page) {
+  await page.route(/https:\/\/.*\.api\.radio-browser\.info\/.*/, (route) => {
+    const url = route.request().url();
+    if (url.includes("/json/stats"))
+      return route.fulfill({ json: { stations: 81_234, tags: 1, clicks: 1, languages: 1, countries: 1 } });
+    return route.fulfill({ json: [STATION] });
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await mockDirectory(page);
+});
 async function readySearch(page: Page) {
   await page.goto("/");
   await expect(page.getByText(/stations ·/)).toBeVisible({ timeout: 20_000 });
