@@ -209,8 +209,8 @@ importers:
         specifier: ^9.0.2
         version: 9.0.2(@capacitor/core@9.1.1)
       '@capgo/capacitor-updater':
-        specifier: ^9.0.6
-        version: 9.0.6(@capacitor/core@9.1.1)
+        specifier: ^9.1.2
+        version: 9.1.2(@capacitor/core@9.1.1)
       '@tanstack/react-hotkeys':
         specifier: ^0.35.0
         version: 0.35.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -982,8 +982,8 @@ packages:
   '@capacitor/synapse@1.0.4':
     resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
 
-  '@capgo/capacitor-updater@9.0.6':
-    resolution: {integrity: sha512-v8qDjvGUYcTMHnIJHyd+2Nka+JfxA3xWwXi4ZF+L48wb4XjgZVB1+1dhr1pCO99mAfsjw96K1MBNVQ929DWFyQ==}
+  '@capgo/capacitor-updater@9.1.2':
+    resolution: {integrity: sha512-eNf+GmRl39g3U9n1PTZ4F2ienwVtuOhQWMMOngBIf+k48D8RujYig1Lfqrl+XzcErEFmD8IczE3PxCUTp3ctCA==}
     peerDependencies:
       '@capacitor/core': ^9.0.0
 
@@ -7085,7 +7085,7 @@ snapshots:
 
   '@capacitor/synapse@1.0.4': {}
 
-  '@capgo/capacitor-updater@9.0.6(@capacitor/core@9.1.1)':
+  '@capgo/capacitor-updater@9.1.2(@capacitor/core@9.1.1)':
     dependencies:
       '@capacitor/core': 9.1.1
 
