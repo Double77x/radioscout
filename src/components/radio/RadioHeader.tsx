@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Search, X } from "lucide-react";
 import { SettingsMenu } from "@/components/scout/SettingsMenu";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDragScroll } from "@/hooks/use-drag-scroll";
 import { useIsClient } from "@/hooks/use-is-client";
 import { usePersistentStrings } from "@/hooks/use-persistent-state";
@@ -170,15 +171,21 @@ export function RadioHeader({
             <ArrowLeft className='size-5' />
           </Link>
         )}
-        <button
-          type='button'
-          onClick={openPalette}
-          aria-label='Quick find'
-          aria-keyshortcuts='Control+k Meta+k'
-          title='Quick find (Ctrl+K)'
-          className='grid size-12 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'>
-          <Search className='size-5' />
-        </button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type='button'
+                onClick={openPalette}
+                aria-label='Quick find'
+                aria-keyshortcuts='Control+k Meta+k'
+                className='grid size-12 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'>
+                <Search className='size-5' />
+              </button>
+            }
+          />
+          <TooltipContent side='bottom'>Quick find (Ctrl+K)</TooltipContent>
+        </Tooltip>
       </div>
 
       {searchable ? (
