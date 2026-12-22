@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { flippedTheme, useTheme } from "@/lib/theme";
-import { Search, Command, ArrowRight, type LucideIcon } from "lucide-react";
+import { Search, X, type LucideIcon } from "lucide-react";
 import Fuse from "fuse.js";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -84,10 +84,29 @@ export function CommandPalette() {
 
   // 4. Filtered Results
   const filteredItems = useMemo(() => {
-    if (!query.trim()) return ALL_ITEMS.slice(0, 7);
+    if (!query.trim()) return ALL_ITEMS;
     const results = fuse.search(query.trim());
     return results.map((r) => r.item).slice(0, 7);
   }, [query, ALL_ITEMS, fuse]);
+
+  // 4b. List sections. Grouped by category only with an empty query: search
+  // results stay in relevance order so keyboard order matches visual order.
+  const listSections = useMemo((): {
+    category: CommandItem["category"] | null;
+    entries: { item: CommandItem; index: number }[];
+  }[] => {
+    if (query.trim()) {
+      return [{ category: null, entries: filteredItems.map((item, index) => ({ item, index })) }];
+    }
+    const sections: { category: CommandItem["category"] | null; entries: { item: CommandItem; index: number }[] }[] =
+      [];
+    for (const [index, item] of filteredItems.entries()) {
+      const section = sections.find((s) => s.category === item.category);
+      if (section) section.entries.push({ item, index });
+      else sections.push({ category: item.category, entries: [{ item, index }] });
+    }
+    return sections;
+  }, [filteredItems, query]);
 
   // 5. Item Execution Handler
   const handleSelect = useCallback(
@@ -187,7 +206,7 @@ export function CommandPalette() {
         <BaseDialog.Backdrop className='fixed inset-0 z-200 bg-background/80 backdrop-blur-sm transition-opacity duration-200 animate-in fade-in data-ending-style:opacity-0 data-starting-style:opacity-0' />
         <BaseDialog.Popup
           onKeyDown={onPopupKeyDown}
-          className='fixed left-1/2 z-300 max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-card shadow-2xl transition duration-200 animate-in slide-in-from-top-4 zoom-in-95 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0'
+          className='fixed left-1/2 z-300 max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-card shadow-2xl transition duration-200 animate-in slide-in-from-top-4 zoom-in-95 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0'
           style={{ top: "15%", width: "calc(100% - 2rem)" }}>
           <BaseDialog.Title className='sr-only'>Quick Find Command Palette</BaseDialog.Title>
           <BaseDialog.Description className='sr-only'>
@@ -195,8 +214,8 @@ export function CommandPalette() {
           </BaseDialog.Description>
 
           {/* Search Header */}
-          <div className='flex items-center gap-3 border-b border-border bg-surface-1 px-4 py-3.5'>
-            <Search className='size-5 text-muted-foreground' />
+          <div className='flex items-center gap-3 border-b border-border bg-surface-1 px-3 py-2.5'>
+            <Search className='size-4 shrink-0 text-muted-foreground' />
             <div className='relative flex-1'>
               <Input
                 ref={inputRef}
@@ -217,98 +236,75 @@ export function CommandPalette() {
                 </div>
               )}
             </div>
-            <kbd className='hidden rounded border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground sm:inline-block'>
-              ESC
+            <kbd className='hidden shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground sm:block'>
+              Ctrl+K
             </kbd>
+            <button
+              type='button'
+              onClick={() => {
+                setOpen(false);
+              }}
+              aria-label='Close Quick Find'
+              className='grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'>
+              <X className='size-4' />
+            </button>
           </div>
 
           {/* Results List */}
-          <div className='max-h-80 overflow-y-auto p-2'>
+          <div className='max-h-80 overflow-y-auto p-1.5'>
             {filteredItems.length > 0 ? (
-              <div className='flex flex-col gap-1'>
-                {filteredItems.map((item, index) => {
-                  const Icon = item.icon;
-                  const isSelected = selectedIndex === index;
-                  return (
-                    <button
-                      key={item.id}
-                      ref={(el) => {
-                        itemRefs.current[index] = el;
-                      }}
-                      type='button'
-                      data-selected={isSelected}
-                      onClick={() => {
-                        handleSelect(item);
-                      }}
-                      onMouseMove={() => {
-                        if (selectedIndex !== index) setSelectedIndex(index);
-                      }}
+              listSections.map((section, sectionIndex) => (
+                <div key={section.category ?? "results"}>
+                  {section.category && (
+                    <p
                       className={cn(
-                        "group flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
-                        isSelected ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted",
+                        "px-2.5 pb-1 text-xs font-medium text-muted-foreground",
+                        sectionIndex === 0 ? "pt-1.5" : "pt-3",
                       )}>
-                      <div className='flex items-center gap-3'>
-                        <div
+                      {section.category}
+                    </p>
+                  )}
+                  <div className='flex flex-col gap-0.5'>
+                    {section.entries.map(({ item, index }) => {
+                      const Icon = item.icon;
+                      const isSelected = selectedIndex === index;
+                      return (
+                        <button
+                          key={item.id}
+                          ref={(el) => {
+                            itemRefs.current[index] = el;
+                          }}
+                          type='button'
+                          data-selected={isSelected}
+                          onClick={() => {
+                            handleSelect(item);
+                          }}
+                          onMouseMove={() => {
+                            if (selectedIndex !== index) setSelectedIndex(index);
+                          }}
                           className={cn(
-                            "flex size-8 items-center justify-center rounded-md border transition-colors",
-                            isSelected
-                              ? "border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground"
-                              : "border-border bg-surface-2 text-muted-foreground group-hover:text-foreground",
+                            "flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors",
+                            isSelected ? "bg-accent text-accent-foreground" : "text-foreground hover:bg-muted/60",
                           )}>
-                          <Icon className='size-4' />
-                        </div>
-                        <div>
-                          <div className='font-medium leading-none'>{item.title}</div>
-                          <div
+                          <Icon
                             className={cn(
-                              "mt-1 text-xs",
-                              isSelected ? "text-primary-foreground/80" : "text-muted-foreground",
-                            )}>
-                            {item.category}
-                          </div>
-                        </div>
-                      </div>
-                      <ArrowRight
-                        className={cn(
-                          "size-4 transition-transform",
-                          isSelected ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0 group-hover:opacity-100",
-                        )}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+                              "size-4 shrink-0",
+                              isSelected ? "text-accent-foreground" : "text-muted-foreground",
+                            )}
+                          />
+                          <span className='truncate font-medium'>{item.title}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
             ) : (
-              <div className='py-12 text-center text-sm text-muted-foreground'>
+              <div className='py-8 text-center text-sm text-muted-foreground'>
                 No matching results found for &ldquo;<span className='font-semibold text-foreground'>{query}</span>
                 &rdquo;
               </div>
             )}
-          </div>
-
-          {/* Footer Navigation Hints */}
-          <div className='flex items-center justify-between border-t border-border bg-surface-1 px-4 py-2.5 text-xs text-muted-foreground'>
-            <div className='flex items-center gap-3'>
-              <span className='flex items-center gap-1 font-mono text-xs'>
-                <kbd className='rounded border border-border bg-muted px-1.5 py-0.5 font-sans'>↑</kbd>
-                <kbd className='rounded border border-border bg-muted px-1.5 py-0.5 font-sans'>↓</kbd>
-                Navigate
-              </span>
-              <span className='flex items-center gap-1 font-mono text-xs'>
-                <kbd className='rounded border border-border bg-muted px-1.5 py-0.5 font-sans'>↵</kbd>
-                Select
-              </span>
-              {suggestion && (
-                <span className='hidden items-center gap-1 font-mono text-xs sm:flex'>
-                  <kbd className='rounded border border-border bg-muted px-1.5 py-0.5 font-sans'>Tab</kbd>
-                  Autocomplete
-                </span>
-              )}
-            </div>
-            <div className='flex items-center gap-1.5'>
-              <Command className='size-3.5' />
-              <span className='font-mono text-xs font-semibold tracking-wider'>SCOUT</span>
-            </div>
           </div>
         </BaseDialog.Popup>
       </BaseDialog.Portal>
