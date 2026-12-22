@@ -9,7 +9,7 @@ This project is a mobile-first, privacy-first free worldwide radio player built 
 - **TanStack Start:** Framework providing build-time Static Site Generation (SSG) with automatic route crawling.
 - **TanStack Router:** Fully type-safe routing with file-based route tree (`src/routeTree.gen.ts`).
 - **TanStack Query (React Query):** Client & server state management.
-- **Vite+ 1.10:** Build tool and dev server (Vite 8.4 + Rolldown 1.4 via the `catalog:` entry; lint/format live in `toolchain.config.ts`).
+- **Vite+ 1.11.1:** Build tool and dev server (Vite 8.4 + Rolldown 1.4 via the `catalog:` entry; lint/format live in `toolchain.config.ts`).
 - **Cloudflare Pages:** Global CDN static asset and HTML hosting.
 
 ## Styling, Fonts & UI
