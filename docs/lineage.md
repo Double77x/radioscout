@@ -121,6 +121,8 @@ step with the headings below, so an entry without a line here fails the build.
 - 2026-12-10 — Zod out of the initial preload
 - 2026-12-10 — Dock tooltips move to the themed Base UI primitive
 - 2026-12-10 — Themed tooltips extended to stop, favourite and vote
+- 2026-12-22 — Outdated list taken together, hotkeys 1.0 included
+- 2026-12-22 — Quick Find goes compact; search tooltip themed
 
 ## How this fits the other docs
 
@@ -885,3 +887,15 @@ The dock's four hover hints (volume, play/pause, browse, surprise) were native `
 ### 2026-12-10 · Themed tooltips extended to stop, favourite and vote
 
 Extends the dock tooltip swap: stop (dock button and the sheet play/stop toggle), favourite (station rows and the sheet star) and vote (sheet thumbs-up) now carry the same Base UI tooltip via the `render` prop, with short texts ("Stop", "Save to favourites"/"Remove from favourites", "Vote"/"Voted"). The tooltip portal layer rises from `z-50` to `z-400` (the settings popover's layer) so tooltips inside the station sheet dialog (`z-300`) are not buried under its backdrop. No native `title` fallback is retained anywhere: title plus component double up on hover, `aria-label`s already provide the accessible name, and touch users lose nothing versus native titles (which do not show on tap either). The vote tooltip is inert while disabled (already voted), matching native behaviour.
+
+### 2026-12-22 · Outdated list taken together, hotkeys 1.0 included
+
+Every entry in `pnpm outdated` was taken in one pass (24 packages), baseline against after: lint, format check, 571 unit tests, the palette/player-keys/routes e2e specs, build with prerender and doc pointers, then the full `pnpm verify`. The majors: `@tanstack/react-hotkeys` 0.35→1.1.0 — the 1.0 major was API stabilisation with no break for our call sites (`useHotkey` strings with `{enabled}`, a bare `HotkeysProvider`); the intervening type-only breakings (chord-object keys, `suspendCharacterKeys` semantics) cover APIs this app does not use, and `tsc` plus the palette e2e (Mod+K, Escape, arrows) validate the result. Capacitor core/android/cli 9.1.1→9.2.0 with the peer-bound Capgo updater 9.0.6→9.1.7 in lockstep (plugins at 9.0.3, filesystem/keyboard 9.0.0); `cap sync` regenerated `capacitor.settings.gradle`, and `assembleDebug`/`assembleReleaseTest` plus `fdroid:check` pass. The vite-plus catalog moved 1.10→1.11.1 with core 8.4.2000→8.4.4001, the pair `vite-plus` 1.11.1 pins internally.
+
+`@typescript/*` joined `minimumReleaseAgeExclude`: TypeScript 7.0.2→7.1.2 ships its native platform binaries as scoped packages published in the same minute as the compiler, and the existing bare-`typescript` exclusion cannot cover them — twenty-one install errors were the same lockstep family twenty-one times. The gate itself and the Dependabot cooldown are unchanged; the standing cost is that those binaries also bypass the seven-day wait, validated by the gates instead — the same trade as the other family carve-outs. Exact pins (TanStack Router/Start and friends) did not move: they were already current, and the update was targeted per package so no pin gains a caret.
+
+### 2026-12-22 · Quick Find goes compact; search tooltip themed
+
+Quick Find's rows collapse from an icon tile plus a two-line title/category stack to a single-line form: a `size-4` icon and the title, selection as a quiet `bg-accent` wash instead of solid primary, and the footer hint bar dropped. With an empty query the list now shows every item grouped under category headings (Sections, Links, Legal, Actions) in a scrollable column; while searching, results stay flat in Fuse relevance order so keyboard cursor order still matches visual order — grouping live results by category would silently reorder them under the arrows. The header trades its ESC chip for the shortcut chip (`Ctrl+K`, hidden on touch widths) and an explicit close button. Placeholder text, the ghost suggestion and all item actions are unchanged, so the palette e2e specs pass unmodified.
+
+The header search button was the last interactive element still carrying a native `title` tooltip: it now uses the themed Base UI tooltip from the 2026-12-10 swap, opening downward (`side="bottom"`), `title` removed so the two systems cannot double up, `aria-label`/`aria-keyshortcuts` preserved. The listening-stats bars and country flags keep their native titles — they are data labels on non-interactive elements, not controls, and were out of scope for this pass.
