@@ -58,16 +58,12 @@ jobs:
           echo "referenceTag=fdroid-reference-$version-$versionCode" >> "$GITHUB_OUTPUT"
           echo "apkName=radioscout-fdroid-$version-$versionCode.apk" >> "$GITHUB_OUTPUT"
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+      - name: Setup Vite+ and Node.js
+        uses: voidzero-dev/setup-vp@v1.23.2
         with:
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 26.8.2
-          cache: pnpm
+          node-version: "26.8.2"
+          cache: true
+          run-install: false
 
       - name: Setup Java
         uses: actions/setup-java@v6

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@/test-jest-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { TrackTicker } from "@/components/radio/TrackTicker";

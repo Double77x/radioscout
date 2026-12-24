@@ -1,5 +1,6 @@
 // Lint/format live here, not in JSON: Vite+ does not discover
 // `.oxlintrc.json` / `.oxfmtrc.json`, so keeping them means no rules.
+import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import type { UserConfig } from "vite";
 
 export default {
@@ -16,6 +17,7 @@ export default {
       },
     ],
     env: {
+      ...cloudflare.env,
       browser: true,
     },
     options: {
@@ -23,6 +25,7 @@ export default {
       typeCheck: true,
     },
     ignorePatterns: [
+      ...cloudflare.ignorePatterns,
       "public/maplibre-gl-worker.mjs",
       "public/maplibre-gl-shared.mjs",
       "public/push-sw.js",
@@ -41,6 +44,37 @@ export default {
       style: "warn",
     },
     rules: {
+      // Type and promise guardrails from @cloudflare/oxlint-config. The full
+      // preset also extends @nkzw's stylistic rules (631 errors and 4,442
+      // warnings on this codebase), so only its safety rules are adopted here.
+      ...Object.fromEntries(
+        [
+          "@typescript-eslint/no-misused-promises",
+          "no-eval",
+          "typescript/no-confusing-non-null-assertion",
+          "typescript/no-floating-promises",
+          "typescript/no-unsafe-argument",
+          "typescript/no-unsafe-assignment",
+          "typescript/no-unsafe-call",
+          "typescript/no-unsafe-member-access",
+          "typescript/no-unsafe-return",
+          "typescript/no-unsafe-type-assertion",
+          "typescript/only-throw-error",
+          "typescript/switch-exhaustiveness-check",
+        ].map((rule) => [rule, cloudflare.rules?.[rule] ?? "error"]),
+      ),
+      // CODING_STANDARDS.md §2: Base UI is the primitive layer, never Radix.
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@radix-ui/*"],
+              message: "Use @base-ui/react primitives instead of @radix-ui (CODING_STANDARDS.md §2).",
+            },
+          ],
+        },
+      ],
       // The mechanical half of the useEffect audit. Counts match
       // docs/plans/REFACTOR_PERFORMANCE_USEEFFECT.md §5; raising one is a
       // decision that needs a row there, not a way to silence this error.
@@ -84,7 +118,7 @@ export default {
       "typescript/consistent-type-definitions": "off",
       "typescript/no-unused-vars": "warn",
       "typescript/no-non-null-assertion": "warn",
-      "typescript/ban-ts-comment": "warn",
+      "typescript/ban-ts-comment": "error",
       "typescript/no-import-type-side-effects": "error",
       "typescript/no-unnecessary-type-assertion": "warn",
       "typescript/prefer-as-const": "error",

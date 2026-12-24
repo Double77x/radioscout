@@ -92,19 +92,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+      - name: Setup Vite+, Node.js and dependencies
+        uses: voidzero-dev/setup-vp@v1.23.2
         with:
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          node-version: "24"
+          cache: true
+          run-install: |
+            args: ['--frozen-lockfile']
 
       - name: Check the workflow files
         uses: docker://rhysd/actionlint:1.7.12

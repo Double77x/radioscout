@@ -37,6 +37,10 @@ pnpm dlx shadcn@latest add <primitive> --yes
 
 Dialogs use `@base-ui/react/dialog` directly — there is no wrapper file. After adding a primitive, run `pnpm exec vp lint src/components/ui/<primitive>.tsx` and `npx fallow dead-code --trace src/components/ui/<primitive>.tsx:Export`; Fallow is silenced for primitives via `fallow.toml:ignorePatterns`, so remove the entry when the file is re-added. The acquisition strategy is `docs/standards/CODING_STANDARDS.md` §2.
 
+## Fast feedback loop
+
+After an edit, scope checks to the change: `pnpm exec vp lint <files>`, `pnpm exec vp test tests/unit/<file>.test.ts -t "<name>"`, and `pnpm exec vp check --fix` for format, lint and types together. `vpr <script>` runs a package.json script through Vite+'s task cache; diagnose a cache miss with `pnpm exec vp run --dry-run --json <task>`. `vp test run --since-last-run` is experimental — use `--last-failed` only to retry known failures, never to select tests after a new edit; run the full suite when selection is uncertain. `pnpm verify` is the required gate before finishing.
+
 ## Working Agreements
 
 - Search with the `grep`/`glob` tools, or `git grep` with an explicit path. Never recurse from the repo root: `node_modules`, `dist` and `android` turn a 60 ms search into a timeout.

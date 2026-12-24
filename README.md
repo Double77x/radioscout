@@ -110,7 +110,7 @@ crawls links to emit static HTML for every route into `dist/client`.
 
 ## Requirements
 
-- Node 26.8.2 (`.node-version`) and pnpm 12.8.1 (`packageManager`)
+- Node 26.8.2 (`.node-version`) and pnpm 12.30.1 (`packageManager`)
 - Android builds only: JDK 21 and the Android cmdline-tools (`ANDROID_HOME`,
   see `docs/plans/CAPACITOR_PLAN.md`)
 

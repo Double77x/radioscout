@@ -53,19 +53,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+      - name: Setup Vite+, Node.js and dependencies
+        uses: voidzero-dev/setup-vp@v1.23.2
         with:
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          node-version: "24"
+          cache: true
+          run-install: |
+            args: ['--frozen-lockfile']
 
       - name: Guard matching APK release exists
         env:

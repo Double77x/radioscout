@@ -71,6 +71,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.2.0",
+    "@cloudflare/oxlint-config": "0.3.0",
     "@cloudflare/workers-types": "^5.20261214.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
@@ -103,5 +104,5 @@
     "workbox-build": "7.4.1",
     "wrangler": "^4.173.1"
   },
-  "packageManager": "pnpm@12.8.1"
+  "packageManager": "pnpm@12.30.1"
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { EMPTY_STATION, type Station } from "@/lib/radio/types";
 import { radioDb } from "@/lib/radio/store";
 import { MAX_RECONNECT_ATTEMPTS, RECONNECT_DELAYS_MS } from "@/lib/radio/reconnect";
@@ -95,20 +95,23 @@ function installStubs(): void {
   scope.fetch = () => Promise.reject(new Error("offline"));
 }
 
-beforeEach(async () => {
+// Warm-up once on real timers: the first play transforms + caches the dynamic
+// import graph (api/store), which never resolves under a fake clock. Per-test
+// state is reset in beforeEach; the module cache lives for the whole file.
+beforeAll(async () => {
   installStubs();
-  await radioDb.listening.clear();
-  await radioDb.history.clear();
-  FakeAudio.created.length = 0;
-  // Warm-up on real timers: the first play transforms + caches the dynamic
-  // import graph (api/store), which never resolves under a fake clock.
-  // Lands at idle so every test starts from the same state.
   play(STATION);
   await sleep(600);
   latest().fire("playing");
   await sleep(100);
   stop();
   await sleep(100);
+});
+
+beforeEach(async () => {
+  installStubs();
+  await radioDb.listening.clear();
+  await radioDb.history.clear();
   FakeAudio.created.length = 0;
   vi.useFakeTimers();
 });

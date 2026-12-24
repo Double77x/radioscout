@@ -63,7 +63,7 @@ export default defineConfig(({ mode }) => {
       // Create the environment once per worker instead of once per file
       // (keeps per-file isolation, unlike isolate: false).
       pool: "vmThreads",
-      setupFiles: "./src/test-setup.ts",
+      setupFiles: [],
       css: true,
       include: ["tests/**/*.test.{ts,tsx}"],
     },
